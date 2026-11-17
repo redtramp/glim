@@ -374,14 +374,15 @@ describe("renderMathToString（屏幕显示路径）", () => {
 });
 
 describe("renderMermaidToString / SVG 内部样式内联化", () => {
-  it("把 <style> 规则展开为元素 style 属性并移除 <style>（WebKitGTK 黑块规避）", async () => {
+  it("把 <style> 规则展开为 presentation attribute 并移除 <style>（WebKitGTK 黑块规避）", async () => {
     const svgWithStyle =
-      '<svg id="m1" xmlns="http://www.w3.org/2000/svg"><style>#m1 .node{fill:#ececEC;stroke:#333;}#m1 .edge{stroke:red;}</style><g class="node"><rect/></g><path class="edge"/></svg>';
+      '<svg id="m1" xmlns="http://www.w3.org/2000/svg"><style>#m1 .node{fill:#ECECFF;stroke:#333;}#m1 .edge{stroke:red;}</style><g class="node"><rect/></g><path class="edge"/></svg>';
     mermaidRender.mockResolvedValue({ svg: svgWithStyle });
     const out = await renderMermaidToString("graph TD;A-->B;");
     expect(out).not.toContain("<style");
-    expect(out).toMatch(/class="node"[^>]*style="[^"]*fill:/i);
-    expect(out).toMatch(/class="edge"[^>]*style="[^"]*stroke:red/i);
+    // presentation attribute 直写（g 元素），hex 小写化
+    expect(out).toMatch(/class="node"[^>]*fill="#ececff"[^>]*stroke="#333"/);
+    expect(out).toMatch(/class="edge"[^>]*stroke="red"/);
   });
 
   it("无 <style> 的 SVG 原样保留", async () => {
@@ -389,7 +390,7 @@ describe("renderMermaidToString / SVG 内部样式内联化", () => {
     mermaidRender.mockResolvedValue({ svg: plain });
     const out = await renderMermaidToString("graph TD;A;");
     expect(out).toContain("<svg");
-    expect(out).not.toContain('style="');
+    expect(out).not.toContain('fill="');
   });
 });
 
@@ -400,7 +401,7 @@ describe("renderMermaidToString / 元素选择器内联化", () => {
     mermaidRender.mockResolvedValue({ svg: svgWithStyle });
     const out = await renderMermaidToString("graph TD;A;");
     expect(out).not.toContain("<style");
-    expect(out).toMatch(/<rect[^>]*style="[^"]*fill:#cce0ff/i);
-    expect(out).toMatch(/class="flow"[^>]*style="[^"]*stroke:blue/i);
+    expect(out).toMatch(/<rect[^>]*fill="#cce0ff"/);
+    expect(out).toMatch(/class="flow"[^>]*stroke="blue"/);
   });
 });

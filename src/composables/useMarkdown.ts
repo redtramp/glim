@@ -326,21 +326,29 @@ function inlineMermaidSvgStyles(svg: string): string {
         continue; // 非法选择器跳过，不阻断其余规则
       }
       for (const el of els) {
-        const existing = el.getAttribute("style") ?? "";
-        // hex 颜色统一小写：WebKitGTK 的 SVG paint 解析对大写 hex（mermaid
-        // 默认主题 #ECECFF）会失败回退黑色（真机实证 fill 属性在而 computed
-        // 黑），Chrome 无此问题；小写化对渲染无任何副作用
-        const declsNormalized = decls.replace(
-          /#[0-9A-Fa-f]{3,8}\b/g,
-          (c) => c.toLowerCase(),
-        );
-        // style 属性后写：内联规则覆盖同名内联，与原 <style> 覆盖 attribute 一致
-        el.setAttribute(
-          "style",
-          existing.endsWith(";")
-            ? existing + declsNormalized
-            : existing + ";" + declsNormalized,
-        );
+        // hex 统一小写（无渲染差异，规避潜在的大小写解析差异）
+        for (const decl of decls.split(";")) {
+          const idx = decl.indexOf(":");
+          if (idx <= 0) continue;
+          const prop = decl.slice(0, idx).trim().toLowerCase();
+          let value = decl.slice(idx + 1).trim().toLowerCase();
+          if (!prop || !value) continue;
+          if (prop === "fill" || prop === "stroke") {
+            if (value === "none" || value.startsWith("url(") || value.startsWith("var(")) continue;
+            // 非法值兜底：无法识别的颜色一律跳过，绝不写 black
+            if (!/^(#[0-9a-f]{3,8}|rgb|hsl|[a-z]+)$/.test(value.replace(/\s+/g, ""))) continue;
+            // 写 presentation attribute（引擎最底层路径，优先级低于 style），
+            // 而非 style 属性——真机实证 WebKitGTK 对 innerHTML 注入 SVG 的
+            // style 属性 fill 不生效（computed 黑），attribute 是最后可靠通道
+            el.setAttribute(prop, value);
+          } else if (prop === "stroke-width") {
+            el.setAttribute("stroke-width", value);
+          } else if (prop === "opacity" || prop === "fill-opacity" || prop === "stroke-opacity") {
+            el.setAttribute(prop, value);
+          } else if (prop === "stroke-dasharray") {
+            el.setAttribute("stroke-dasharray", value);
+          }
+        }
         applied += 1;
       }
     }
