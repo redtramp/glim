@@ -113,6 +113,37 @@ export async function extractHeadingsWithRender(source: string): Promise<Heading
   }
 }
 
+/**
+ * MathJax SVG 渲染单例（屏幕显示路径）。
+ * WebKitGTK 的 inline-table baseline 计算缺陷会让 KaTeX 的 HTML 输出在
+ * aligned/矩阵/上下标上重叠错乱（引擎级 bug，CSS 无法绕过）；MathJax 的
+ * SVG 输出由 JS 完全控制排版，不依赖浏览器 inline-table/字体度量，跨引擎一致。
+ * 离线导出路径（renderMath）仍用 KaTeX，输出的 HTML 不经 WebKitGTK 显示。
+ */
+type MjDoc = { convert(tex: string, opts: { display: boolean }): any };
+let mjDoc: MjDoc | null = null;
+let mjAdaptor: any = null;
+async function getMathJaxDoc(): Promise<{ doc: MjDoc; adaptor: any }> {
+  if (mjDoc && mjAdaptor) return { doc: mjDoc, adaptor: mjAdaptor };
+  const [{ mathjax }, { TeX }, { SVG }, { liteAdaptor }, { RegisterHTMLHandler }, { AllPackages }] =
+    await Promise.all([
+      import("mathjax-full/js/mathjax.js"),
+      import("mathjax-full/js/input/tex.js"),
+      import("mathjax-full/js/output/svg.js"),
+      import("mathjax-full/js/adaptors/liteAdaptor.js"),
+      import("mathjax-full/js/handlers/html.js"),
+      import("mathjax-full/js/input/tex/AllPackages.js"),
+    ]);
+  const adaptor = liteAdaptor();
+  RegisterHTMLHandler(adaptor);
+  const tex = new TeX({ packages: AllPackages });
+  // fontCache:'none' 让每个 SVG 字形自包含，避免跨节点 <use> defs 引用
+  const svg = new SVG({ fontCache: "none" });
+  mjDoc = mathjax.document("", { InputJax: tex, OutputJax: svg }) as MjDoc;
+  mjAdaptor = adaptor;
+  return { doc: mjDoc, adaptor };
+}
+
 let katexLoading: Promise<any> | null = null;
 async function loadKatex() {
   if (!katexLoading) {
@@ -174,17 +205,16 @@ export async function renderMath(container: HTMLElement): Promise<void> {
   });
 }
 
-/** KaTeX 字符串渲染（供 livePreview widget 同步持有渲染结果）；失败回退转义源码 */
+/** MathJax SVG 字符串渲染（供 livePreview widget 持有渲染结果）；失败回退转义源码。
+ *  用 SVG 而非 KaTeX HTML:绕开 WebKitGTK inline-table baseline 缺陷，公式不重叠。 */
 export async function renderMathToString(
   expr: string,
   display: boolean
 ): Promise<string> {
-  const katex = await loadKatex();
   try {
-    return katex.renderToString(expr, {
-      throwOnError: false,
-      displayMode: display,
-    }) as string;
+    const { doc, adaptor } = await getMathJaxDoc();
+    const node = doc.convert(expr, { display });
+    return adaptor.outerHTML(node) as string;
   } catch {
     return escapeText(expr);
   }
@@ -239,7 +269,92 @@ function sanitizeMermaidSvg(svg: string): string {
   // 3. 移除 javascript: 的 href/xlink:href
   cleaned = cleaned.replace(/\s+href="javascript:[^"]*"/gi, "");
   cleaned = cleaned.replace(/\s+xlink:href="javascript:[^"]*"/gi, "");
+  // 4. SVG 内部 <style> 内联化
+  cleaned = inlineMermaidSvgStyles(cleaned);
   return cleaned;
+}
+
+/**
+ * 把 SVG 内部 <style> 的规则展开为各元素的 style 属性，然后删除 <style>。
+ *
+ * 真机实证：WebKitGTK 对 innerHTML 注入的 SVG，其内部 <style> 的规则不
+ * 作用到节点（styleLen=5798 在、节点 computed fill=rgb(0,0,0) 黑块）；
+ * Chrome 正常。style 属性是所有引擎的公共路径，展开后跨引擎一致。
+ *
+ * 解析用 HTML DOMParser（非 XML）：mermaid 输出为 HTML 内联 SVG，
+ * foreignObject 内可能含 HTML 标签，XML 模式会 tag-mismatch 报错。
+ * 仅处理 mermaid 自身输出的安全子集（mermaidIdCounter 生成的独一 id
+ * + class/hex 颜色声明），选择器不支持的后代组合按 4 位深度近似展开。
+ */
+function inlineMermaidSvgStyles(svg: string): string {
+  try {
+    // 提取 <style> 内容
+    const m = svg.match(/<style[^>]*>([\s\S]*?)<\/style>/i);
+    if (!m) return svg;
+    const cssText = m[1];
+
+    // 简易 CSS 解析：selector { decls }（mermaid 输出无嵌套 @media 等）
+    const rules: Array<{ sel: string; decls: string }> = [];
+    const re = /([^{}]+)\{([^{}]*)\}/g;
+    let rm: RegExpExecArray | null;
+    while ((rm = re.exec(cssText)) !== null) {
+      const sel = rm[1].trim();
+      const decls = rm[2].trim();
+      if (!sel || !decls) continue;
+      if (sel.startsWith("@")) continue; // @keyframes 等原样保留不了，跳过（mermaid 动画非必需）
+      rules.push({ sel, decls });
+    }
+    if (rules.length === 0) return svg;
+
+    // DOM 解析
+    const parsed = new DOMParser().parseFromString(svg, "text/html");
+    const root = parsed.querySelector("svg");
+    if (!root) return svg;
+
+    let applied = 0;
+    for (const { sel, decls } of rules) {
+      // mermaid 选择器形如 "#svgId .a .b" / "#svgId .node rect"。剥掉开头的
+      // id 段后剩余部分在 svg 根内查询——后代组合（.node rect）与纯元素名
+      // （rect）都能命中。同 svg 内 id 唯一，剥前缀等价于原作用域。
+      const parts = sel.split(/\s+/).filter(Boolean);
+      const rest = parts.filter((p) => !p.startsWith("#")).join(" ");
+      if (!rest) continue;
+      let els: Element[];
+      try {
+        els = Array.from(root.querySelectorAll(rest));
+      } catch {
+        continue; // 非法选择器跳过，不阻断其余规则
+      }
+      for (const el of els) {
+        const existing = el.getAttribute("style") ?? "";
+        // hex 颜色统一小写：WebKitGTK 的 SVG paint 解析对大写 hex（mermaid
+        // 默认主题 #ECECFF）会失败回退黑色（真机实证 fill 属性在而 computed
+        // 黑），Chrome 无此问题；小写化对渲染无任何副作用
+        const declsNormalized = decls.replace(
+          /#[0-9A-Fa-f]{3,8}\b/g,
+          (c) => c.toLowerCase(),
+        );
+        // style 属性后写：内联规则覆盖同名内联，与原 <style> 覆盖 attribute 一致
+        el.setAttribute(
+          "style",
+          existing.endsWith(";")
+            ? existing + declsNormalized
+            : existing + ";" + declsNormalized,
+        );
+        applied += 1;
+      }
+    }
+    if (applied === 0) return svg;
+
+    // 删除 <style> 后序列化
+    const styleEl = root.querySelector("style");
+    styleEl?.remove();
+    const out = root.outerHTML;
+    // outerHTML 对自闭合与命名空间基本无损；校验仍含 svg 根
+    return out.includes("<svg") ? out : svg;
+  } catch {
+    return svg; // 任何解析异常回退原文（保底可显示，即便黑块）
+  }
 }
 
 let mermaidIdCounter = 0;

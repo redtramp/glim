@@ -102,6 +102,7 @@ export default [
         DOMException: "readonly",
         Selection: "readonly",
         DOMRect: "readonly",
+        DOMParser: "readonly",
         TextEncoder: "readonly",
         TextDecoder: "readonly",
       },

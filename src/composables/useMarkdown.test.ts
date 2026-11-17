@@ -23,8 +23,10 @@ import {
   extractHeadings,
   extractHeadingsWithRender,
   renderMath,
+  renderMathToString,
   renderMermaid,
   renderMermaidAll,
+  renderMermaidToString,
   disposeMermaidObserver,
 } from "./useMarkdown";
 import { markdownHtmlCache, markdownHeadingsCache, mermaidSvgCache } from "./renderCache";
@@ -353,5 +355,52 @@ describe("renderMermaid - 全量/缓存", () => {
         .querySelector<HTMLElement>(".mermaid-block")!
         .classList.contains("mermaid-rendered")
     ).toBe(true);
+  });
+});
+
+describe("renderMathToString（屏幕显示路径）", () => {
+  it("输出 MathJax SVG（mjx-container + svg），不依赖 KaTeX HTML inline-table", async () => {
+    const html = await renderMathToString("E = mc^2", false);
+    expect(html).toContain("<mjx-container");
+    expect(html).toContain("<svg");
+    expect(html).not.toContain("katex-html");
+  });
+
+  it("块级 display 公式输出 display 属性", async () => {
+    const html = await renderMathToString("\\int_0^1 x^2 dx", true);
+    expect(html).toContain('display="true"');
+    expect(html).toContain("<svg");
+  });
+});
+
+describe("renderMermaidToString / SVG 内部样式内联化", () => {
+  it("把 <style> 规则展开为元素 style 属性并移除 <style>（WebKitGTK 黑块规避）", async () => {
+    const svgWithStyle =
+      '<svg id="m1" xmlns="http://www.w3.org/2000/svg"><style>#m1 .node{fill:#ececEC;stroke:#333;}#m1 .edge{stroke:red;}</style><g class="node"><rect/></g><path class="edge"/></svg>';
+    mermaidRender.mockResolvedValue({ svg: svgWithStyle });
+    const out = await renderMermaidToString("graph TD;A-->B;");
+    expect(out).not.toContain("<style");
+    expect(out).toMatch(/class="node"[^>]*style="[^"]*fill:/i);
+    expect(out).toMatch(/class="edge"[^>]*style="[^"]*stroke:red/i);
+  });
+
+  it("无 <style> 的 SVG 原样保留", async () => {
+    const plain = '<svg id="m2"><g class="node"><rect/></g></svg>';
+    mermaidRender.mockResolvedValue({ svg: plain });
+    const out = await renderMermaidToString("graph TD;A;");
+    expect(out).toContain("<svg");
+    expect(out).not.toContain('style="');
+  });
+});
+
+describe("renderMermaidToString / 元素选择器内联化", () => {
+  it("#id .node rect 形式的后代+元素选择器也能展开", async () => {
+    const svgWithStyle =
+      '<svg id="m9" xmlns="http://www.w3.org/2000/svg"><style>#m9 .node rect{fill:#cce0ff;}#m9 path.flow{stroke:blue;}</style><g class="node"><rect/></g><path class="flow"/></svg>';
+    mermaidRender.mockResolvedValue({ svg: svgWithStyle });
+    const out = await renderMermaidToString("graph TD;A;");
+    expect(out).not.toContain("<style");
+    expect(out).toMatch(/<rect[^>]*style="[^"]*fill:#cce0ff/i);
+    expect(out).toMatch(/class="flow"[^>]*style="[^"]*stroke:blue/i);
   });
 });

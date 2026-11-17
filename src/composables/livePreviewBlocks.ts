@@ -386,26 +386,38 @@ function scanMermaid(state: EditorState, out: BlockRange[]): void {
       .sliceString(doc.line(ln).to, doc.line(end).from)
       .replace(/^\n|\n$/g, "");
     // 与块级公式同理：跨行 block replace + 高 SVG 会膨胀 heightMap。
-    // 首行挂 widget（单行 block:false），其余行 hide。
+    // widget 必须挂在**首个非空内容行**（而非围栏行）：围栏行被 livePreview
+    // 的 fenced-code 装饰占用，二者冲突会让 CM6 丢弃 mermaid widget（实测
+    // .cm-lpb-mermaid 节点完全不出现）。其余行 hide。
     const region = { from: doc.line(ln).from, to: doc.line(end).to };
-    out.push({
-      from: doc.line(ln).from,
-      to: doc.line(ln).to,
-      widget: new MermaidWidget(code, mermaidHtmlCache.get(code) ?? ""),
-      block: false,
-      kind: "widget",
-      region,
-    });
-    for (let j = ln + 1; j <= end; j++) {
+    let widgetLine = -1;
+    for (let j = ln + 1; j < end; j++) {
+      if (doc.line(j).text.trim()) {
+        widgetLine = j;
+        break;
+      }
+    }
+    for (let j = ln; j <= end; j++) {
       const line = doc.line(j);
-      out.push({
-        from: line.from,
-        to: line.to,
-        widget: null,
-        block: false,
-        kind: "hide",
-        region,
-      });
+      if (j === widgetLine) {
+        out.push({
+          from: line.from,
+          to: line.to,
+          widget: new MermaidWidget(code, mermaidHtmlCache.get(code) ?? ""),
+          block: false,
+          kind: "widget",
+          region,
+        });
+      } else {
+        out.push({
+          from: line.from,
+          to: line.to,
+          widget: null,
+          block: false,
+          kind: "hide",
+          region,
+        });
+      }
     }
     ln = end + 1;
   }

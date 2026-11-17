@@ -476,7 +476,7 @@
 
 <!-- 阅读版心：与旧 MarkdownView 的 article 一致（居中 + max-width + 水平内边距），
      否则单一视图内容贴窗口左缘、被悬浮 LeftRail 遮住每行首字 -->
-<div class="markdown-editor-shell relative h-full min-h-0 mx-auto w-full max-w-[var(--reader-max-width,900px)] px-12 max-[1199px]:px-14 max-lg:px-12 max-md:px-5">
+<div class="markdown-editor-shell relative h-full min-h-0 w-full">
   <div class="markdown-editor h-full min-h-0" bind:this={host}></div>
   {#if searchCounter.visible}
     <div class="editor-find-counter pointer-events-none absolute top-[58px] right-4 z-[8] min-w-[44px] rounded-[6px] border border-border bg-toolbar px-2 py-1 text-center text-[12px] text-fg-muted shadow-[0_4px_12px_rgba(0,0,0,0.12)]">{searchCounter.current}/{searchCounter.total}</div>

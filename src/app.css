@@ -465,3 +465,12 @@ textarea,
 .markdown-editor .cm-lpb-math .katex * {
   white-space: nowrap !important;
 }
+
+/* 滚动条贴窗口右缘：scroller 全宽，用水平 padding 形成居中版心。
+   .cm-content 不限制宽度（flex item 的 max-width 会被 flex-grow 撑开无效），
+   版心完全由 scroller 的 padding 控制。窄屏保底 48px 内边距。 */
+.markdown-editor .cm-scroller {
+  box-sizing: border-box;
+  padding-left: max(48px, calc((100% - var(--reader-max-width, 900px)) / 2));
+  padding-right: max(48px, calc((100% - var(--reader-max-width, 900px)) / 2));
+}
