@@ -20,7 +20,6 @@
     EditorState,
     Prec,
     type ChangeSpec,
-    type Extension,
     type SelectionRange,
   } from "@codemirror/state";
   import { EditorView, keymap, drawSelection } from "@codemirror/view";
@@ -34,150 +33,43 @@
     searchKeymap,
     searchPanelOpen,
   } from "@codemirror/search";
-  import { oneDark } from "@codemirror/theme-one-dark";
   import { mkdir, writeFile } from "@tauri-apps/plugin-fs";
   import { useShortcuts } from "../composables/useShortcuts";
   import { livePreview, livePreviewAtomic } from "../composables/livePreview";
+  import {
+    livePreviewBlocks,
+    livePreviewBlocksAtomic,
+  } from "../composables/livePreviewBlocks";
 
   interface Props {
     modelValue: string;
-    theme: "light" | "dark";
     readonly?: boolean;
     currentFile?: string;
     onUpdateModelValue?: (value: string) => void;
     onReady?: () => void;
+    /** .cm-scroller（唯一滚动容器）滚动时通知父级 */
+    onScroll?: () => void;
   }
 
   let {
     modelValue,
-    theme,
     readonly,
     currentFile,
     onUpdateModelValue,
     onReady,
+    onScroll,
   }: Props = $props();
 
   let host: HTMLElement | null = $state(null);
   let searchCounter = $state({ visible: false, current: 0, total: 0 });
   let view: EditorView | null = null;
   let searchCounterTimer: number | null = null;
-  // eslint-disable-next-line no-undef
-  let fontObserver: MutationObserver | null = null;
 
-  const themeCompartment = new Compartment();
   const editableCompartment = new Compartment();
   const keymapCompartment = new Compartment();
-  const fontFamilyCompartment = new Compartment();
   const shortcuts = useShortcuts();
   const { getBinding, toCodeMirror } = shortcuts;
-  const replacePanelTheme = EditorView.baseTheme({
-    ".cm-panel.cm-search [name=replace]": {
-      display: "inline-block",
-    },
-    ".cm-panel.cm-search [name=replaceAll]": {
-      display: "inline-block",
-    },
-  });
 
-  const editorBaseTheme = EditorView.theme({
-    "&": {
-      // 滚动统一交给外层 <section class="viewer overflow-auto">（唯一滚动容器），
-      // CM6 内容自然撑高、不在内部产生第二个可滚容器——规避 WebKitGTK/Wayland
-      // 下嵌套 overflow 容器的原生 wheel 失效(tauri#14427)。
-      // 启动时挂载需一次 scrollIntoView(0) dispatch 初始化 CM6 虚拟滚动视口，
-      // 否则 .cm-content 会被 spacer 推到文档中部导致正文空白（见 createEditor）。
-      backgroundColor: "var(--bg)",
-      color: "var(--fg)",
-    },
-    ".cm-scroller": {
-      // 单一视图：正文字号与阅读设置合并为一套（--reader-font-size）
-      fontSize: "var(--reader-font-size, 16px)",
-      lineHeight: "1.65",
-    },
-    ".cm-content": {
-      padding: "24px 0 80px",
-    },
-    ".cm-line": {
-      padding: "0 16px",
-    },
-    // 单一视图是 WYSIWYG 阅读器而非代码编辑器，行号无意义；且外层滚动容器
-    // 与 CM6 gutter 的 sticky 定位叠加会遮住每行首字（真机实测左侧裁切）。
-    ".cm-gutters": {
-      display: "none",
-    },
-    ".cm-activeLine": {
-      backgroundColor: "var(--editor-active-line-bg, rgba(0, 0, 0, 0.03))",
-    },
-    ".cm-activeLineGutter": {
-      backgroundColor: "var(--bg-active)",
-      color: "var(--link)",
-    },
-    ".cm-selectionBackground, &.cm-focused .cm-selectionBackground": {
-      backgroundColor: "var(--editor-selection-bg, rgba(9, 105, 218, 0.3))",
-    },
-    ".cm-search": {
-      backgroundColor: "var(--bg-toolbar)",
-      color: "var(--fg)",
-      borderTop: "1px solid var(--border)",
-    },
-    ".cm-search input": {
-      backgroundColor: "var(--bg)",
-      color: "var(--fg)",
-      border: "1px solid var(--border)",
-      borderRadius: "4px",
-      outline: "none",
-    },
-    ".cm-search button": {
-      backgroundColor: "var(--bg-btn)",
-      color: "var(--fg)",
-      border: "1px solid var(--border)",
-      borderRadius: "4px",
-      cursor: "pointer",
-    },
-    ".cm-search button:hover": {
-      backgroundColor: "var(--bg-btn-hover)",
-    },
-
-    /* ---- livePreview 就地富文本装饰（类名见 composables/livePreview.ts 的 LP_CLASS） ---- */
-    // 标题 mark 只承载字重/颜色（随光标撤回）；字号与行高由常驻的 line 装饰
-    // （cm-lp-hN-line）承载，光标进出标题行时行高不抖动（cairn "no twitch"）。
-    ".cm-lp-h1, .cm-lp-h2, .cm-lp-h3, .cm-lp-h4, .cm-lp-h5, .cm-lp-h6": {
-      fontWeight: "600",
-    },
-    ".cm-lp-h1-line": { fontSize: "2em", lineHeight: "1.3" },
-    ".cm-lp-h2-line": { fontSize: "1.5em", lineHeight: "1.35" },
-    ".cm-lp-h3-line": { fontSize: "1.25em", lineHeight: "1.4" },
-    ".cm-lp-h4-line": { fontSize: "1.1em", lineHeight: "1.45" },
-    ".cm-lp-h5-line": { fontSize: "1em", lineHeight: "1.5" },
-    ".cm-lp-h6-line": { fontSize: "0.9em", lineHeight: "1.55" },
-    ".cm-lp-h6": { color: "var(--fg-muted)" },
-    ".cm-lp-strong": { fontWeight: "700" },
-    ".cm-lp-em": { fontStyle: "italic" },
-    ".cm-lp-code": {
-      fontFamily: "var(--editor-font-family, ui-monospace, monospace)",
-      backgroundColor: "var(--bg-toolbar)",
-      borderRadius: "3px",
-      padding: "0 2px",
-    },
-    ".cm-lp-link": { color: "var(--link)", textDecoration: "underline" },
-    ".cm-lp-strike": { textDecoration: "line-through", color: "var(--fg-muted)" },
-    // line 装饰：整行样式，不随内容宽度变化
-    ".cm-lp-quote": {
-      borderLeft: "3px solid var(--border)",
-      paddingLeft: "10px",
-      color: "var(--fg-muted)",
-    },
-    ".cm-lp-codeblock": { backgroundColor: "var(--bg-toolbar)" },
-    ".cm-lp-hr": { color: "var(--fg-muted)" },
-    ".cm-lp-list-mark": { color: "var(--fg-muted)" },
-    ".cm-lp-image": { maxWidth: "100%" },
-    ".cm-lp-image-fallback": { color: "var(--fg-muted)", fontStyle: "italic" },
-    ".cm-lp-task": { verticalAlign: "middle" },
-  });
-
-  function themeExtension(): Extension {
-    return theme === "dark" ? [oneDark, editorBaseTheme] : [editorBaseTheme];
-  }
 
   function editableExtension() {
     return EditorView.editable.of(!readonly);
@@ -274,24 +166,6 @@
     );
   }
 
-  function getEditorFontFamily(): string {
-    return (
-      // eslint-disable-next-line no-undef
-      getComputedStyle(document.documentElement)
-        .getPropertyValue("--editor-font-family")
-        .trim() ||
-      'ui-monospace, SFMono-Regular, "JetBrains Mono", "Cascadia Code", Consolas, monospace'
-    );
-  }
-
-  function fontFamilyExtension(): Extension {
-    return EditorView.theme({
-      ".cm-scroller": {
-        fontFamily: getEditorFontFamily(),
-      },
-    });
-  }
-
   function createEditor() {
     if (!host) return;
     view = new EditorView({
@@ -306,12 +180,13 @@
           markdown({ base: markdownLanguage }),
           livePreview,
           livePreviewAtomic,
+          // 块级富渲染（公式/表格/mermaid）：单一视图收敛后旧阅读模式的这三类
+          // markdown-it 渲染丢失，由 widget 整块替换恢复（光标在内露源码）
+          livePreviewBlocks,
+          livePreviewBlocksAtomic,
           search({ top: true }),
-          replacePanelTheme,
-          fontFamilyCompartment.of(fontFamilyExtension()),
           keymapCompartment.of(buildKeymap()),
           keymap.of([indentWithTab, ...searchKeymap]),
-          themeCompartment.of(themeExtension()),
           editableCompartment.of(editableExtension()),
           EditorView.lineWrapping,
           EditorView.updateListener.of((update) => {
@@ -329,15 +204,6 @@
         ],
       }),
     });
-    // 单一视图在启动时即挂载，CM6 首帧可能把虚拟滚动视口算到文档中部
-    // （真机实测 .cm-content 被推到 6957px，正文空白）。显式 scrollIntoView(0)
-    // dispatch 一次，强制把视口初始化到文档顶部——阶段一「切换进编辑态」路径
-    // 由 scrollToLine 的 dispatch 隐式完成，启动时挂载没有这次触发。
-    if (view.state.doc.length > 0) {
-      view.dispatch({
-        effects: EditorView.scrollIntoView(0, { y: "start" }),
-      });
-    }
     onReady?.();
     updateSearchCounter();
   }
@@ -429,6 +295,21 @@
     }
   }
 
+  /**
+   * 外部滚动容器（section）滚动时显式触发 CM6 重新测量视口。
+   * CM6 自身的 listenForScroll 只在挂载时沿祖先链判定一次可滚祖先，
+   * 挂载初期 section 无内容（scrollHeight==clientHeight）会被漏判，
+   * 导致滚动后视口不更新、spacer 区域空白（真机实证 vp 固定在 475-623）。
+   */
+  export function requestMeasure(): void {
+    view?.requestMeasure();
+  }
+
+  /** 唯一滚动容器（.cm-scroller）：App 的滚动保存/恢复/书签/TOC 统一经此读写 */
+  export function getScrollElement(): HTMLElement | null {
+    return view?.scrollDOM ?? null;
+  }
+
   /** 供 TOC / 章节标记换算「源码行号 ↔ 滚动位置」；编辑器未挂载时返回 null。 */
   export function getLinePositionSource(): import("../composables/useSectionMarkers.svelte.ts").LinePositionSource | null {
     if (!view) return null;
@@ -509,24 +390,52 @@
 
   /* 单一视图：外层 section 是唯一滚动容器，其 onscroll 由 App 直接监听；
      组件内不接管 wheel / scroll（单一滚动容器下原生 wheel 已验证可用）。 */
+  /** .cm-scroller 的 scroll 转发给父级（保存滚动位置/TOC 用）；视口由 CM6 自己维护 */
+  function handleScrollerScroll(): void {
+    onScroll?.();
+  }
+
+  /**
+   * wheel → scrollIntoView 驱动滚动（WebKitGTK 嵌套滚动原生 wheel 失效的兜底）。
+   * 直接把 deltaY 换算为目标行并 dispatch scrollIntoView：视口重算与滚动由
+   * CM6 一体完成，不存在「先写 scrollTop 再补视口」的两套状态打架
+   * （分别试过二者，真机实证：scrollTop 与视口互相拖拽锁死 / 视口不更新）。
+   */
+  function handleWheel(e: WheelEvent): void {
+    if (!view) return;
+    e.preventDefault();
+    const scroller = view.scrollDOM;
+    // DOM_DELTA_LINE=1 每单位约一行(16px)；DOM_DELTA_PAGE=2 按视口高
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? scroller.clientHeight : 1;
+    const maxTop = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+    const maxLeft = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+    // WebKitGTK/Wayland 下嵌套滚动的原生 wheel 失效（tauri#14427），直接写
+    // scrollTop。CM6 视口本会随 scroller 的 scroll 事件更新——此前视口冻结的
+    // 真因是跨行 block widget 撑坏 heightMap（见 livePreviewBlocks），已修复。
+    // 不要再叠加 scrollIntoView/selection 强推视口：那会与用户滚动互相拖拽锁死。
+    scroller.scrollTop = Math.min(Math.max(0, scroller.scrollTop + e.deltaY * unit), maxTop);
+    scroller.scrollLeft = Math.min(Math.max(0, scroller.scrollLeft + e.deltaX * unit), maxLeft);
+  }
+
   onMount(() => {
     createEditor();
     host?.addEventListener("paste", handlePaste, true);
-
-    // 字体族跟随 CSS 变量（写在 documentElement 的 style 上）热更新
-    // eslint-disable-next-line no-undef
-    fontObserver = new MutationObserver(() => {
-      if (view) {
-        view.dispatch({ effects: fontFamilyCompartment.reconfigure(fontFamilyExtension()) });
-      }
-    });
-    fontObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
+    // 内部滚动架构（Obsidian 同款）：.cm-scroller 是唯一滚动容器。
+    // WebKitGTK/Wayland 下嵌套滚动的原生 wheel 失效（tauri#14427），在 host 上
+    // 捕获 wheel 直接换算 scroller.scrollTop——不依赖「先试原生再判定」，行为
+    // 各平台一致；外部滚动方案已实证不可行（CM6 viewportIsAppropriate 对
+    // 「视口含文档开头」恒真，公开 API 无法无副作用重设视口）。
+    if (view) {
+      view.scrollDOM.setAttribute("data-scroll-root", "true");
+      host?.addEventListener("wheel", handleWheel, { passive: false });
+      view.scrollDOM.addEventListener("scroll", handleScrollerScroll, { passive: true });
+    }
   });
 
   onDestroy(() => {
     host?.removeEventListener("paste", handlePaste, true);
-    fontObserver?.disconnect();
-    fontObserver = null;
+    host?.removeEventListener("wheel", handleWheel);
+    view?.scrollDOM.removeEventListener("scroll", handleScrollerScroll);
     view?.destroy();
     view = null;
     if (searchCounterTimer !== null) {
@@ -540,17 +449,6 @@
     const value = modelValue;
     if (!view || value === view.state.doc.toString()) return;
     replaceDoc(value);
-  });
-
-  /* 主题切换：原 watch 非 immediate，首跑仅注册依赖 */
-  let themeSynced = false;
-  $effect(() => {
-    theme;
-    if (!themeSynced) {
-      themeSynced = true;
-      return;
-    }
-    view?.dispatch({ effects: themeCompartment.reconfigure(themeExtension()) });
   });
 
   /* 只读开关：原 watch 非 immediate */
@@ -576,8 +474,10 @@
   });
 </script>
 
-<div class="markdown-editor-shell relative min-h-0">
-  <div class="markdown-editor min-h-0" bind:this={host}></div>
+<!-- 阅读版心：与旧 MarkdownView 的 article 一致（居中 + max-width + 水平内边距），
+     否则单一视图内容贴窗口左缘、被悬浮 LeftRail 遮住每行首字 -->
+<div class="markdown-editor-shell relative h-full min-h-0 mx-auto w-full max-w-[var(--reader-max-width,900px)] px-12 max-[1199px]:px-14 max-lg:px-12 max-md:px-5">
+  <div class="markdown-editor h-full min-h-0" bind:this={host}></div>
   {#if searchCounter.visible}
     <div class="editor-find-counter pointer-events-none absolute top-[58px] right-4 z-[8] min-w-[44px] rounded-[6px] border border-border bg-toolbar px-2 py-1 text-center text-[12px] text-fg-muted shadow-[0_4px_12px_rgba(0,0,0,0.12)]">{searchCounter.current}/{searchCounter.total}</div>
   {/if}

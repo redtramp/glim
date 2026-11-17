@@ -117,8 +117,8 @@ let katexLoading: Promise<any> | null = null;
 async function loadKatex() {
   if (!katexLoading) {
     katexLoading = (async () => {
+      // CSS 已在 main.ts 静态导入（动态注入在 Tauri 下时序错乱导致公式重叠）
       const mod = await import("katex");
-      await import("katex/dist/katex.min.css");
       return (mod as any).default ?? mod;
     })();
   }
@@ -174,6 +174,51 @@ export async function renderMath(container: HTMLElement): Promise<void> {
   });
 }
 
+/** KaTeX 字符串渲染（供 livePreview widget 同步持有渲染结果）；失败回退转义源码 */
+export async function renderMathToString(
+  expr: string,
+  display: boolean
+): Promise<string> {
+  const katex = await loadKatex();
+  try {
+    return katex.renderToString(expr, {
+      throwOnError: false,
+      displayMode: display,
+    }) as string;
+  } catch {
+    return escapeText(expr);
+  }
+}
+
+/** mermaid 字符串渲染（串行队列 + sanitize + SVG 缓存）；失败回退错误 pre */
+export async function renderMermaidToString(code: string): Promise<string> {
+  const theme = getCurrentTheme();
+  const { key, length } = mermaidCacheKey(theme, code);
+  const cachedSvg = mermaidSvgCache.get(key, length);
+  if (cachedSvg !== undefined) return cachedSvg;
+  return enqueueRender(async () => {
+    const mermaid = await loadMermaid();
+    configureMermaid(mermaid);
+    const id = `mermaid-${Date.now()}-${mermaidIdCounter++}`;
+    try {
+      const { svg } = await mermaid.render(id, code);
+      const cleaned = sanitizeMermaidSvg(svg);
+      mermaidSvgCache.set(key, cleaned, length);
+      return cleaned;
+    } catch (e: any) {
+      return `<pre class="mermaid-error">Mermaid: ${escapeText(String(e?.message ?? e))}</pre>`;
+    }
+  });
+}
+
+/** 纯文本转义（渲染失败回退用，避免源码中的 <>& 破坏 HTML） */
+function escapeText(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
 function sanitizeMermaidSvg(svg: string): string {
   // 字符串级清洗,避免 DOMParser XML 解析导致 <foreignObject> 内 HTML 标签(<p>/<br>)报 tag mismatch
   //
@@ -200,16 +245,15 @@ function sanitizeMermaidSvg(svg: string): string {
 let mermaidIdCounter = 0;
 
 /** mermaid 全局串行渲染队列:initialize() 与 render() 必须串行,避免并发污染主题 */
-type RenderTask = () => Promise<void>;
+type RenderTask = () => Promise<unknown>;
 const renderQueue: RenderTask[] = [];
 let isRendering = false;
 
-function enqueueRender(task: RenderTask): Promise<void> {
-  return new Promise<void>((resolve, reject) => {
+function enqueueRender<T>(task: () => Promise<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
     renderQueue.push(async () => {
       try {
-        await task();
-        resolve();
+        resolve(await task());
       } catch (e) {
         reject(e);
       }

@@ -1,6 +1,9 @@
 import { mount } from "svelte";
 import App from "./App.svelte";
 import "highlight.js/styles/github.css";
+// KaTeX CSS 必须静态导入：动态 import() 在 Tauri 下注入时机晚于 KaTeX HTML
+// 渲染，字体度量缺失导致公式重叠错位（真机实证）
+import "katex/dist/katex.min.css";
 import "./app.css"; // tailwind + theme.css
 import "./reader.css"; // markdown/hljs/find 动态 HTML 样式
 

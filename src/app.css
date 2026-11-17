@@ -207,3 +207,261 @@ textarea,
   }
 }
 
+
+/* ---- livePreview 标题字号层级（全局规则，不依赖 CM6 theme scope class） ----
+   真机实测（WebKitGTK）：EditorView.theme 产出的 scope class 规则
+   （.ͼN .cm-lp-hN-line）不匹配，标题字号静默失效；全局 CSS 只依赖类名本身，
+   恒生效。line 装饰为常驻（见 composables/livePreview.ts），光标进出标题行
+   行高不抖动。 */
+.cm-lp-h1-line { font-size: 2em; line-height: 1.3; }
+.cm-lp-h2-line { font-size: 1.5em; line-height: 1.35; }
+.cm-lp-h3-line { font-size: 1.25em; line-height: 1.4; }
+.cm-lp-h4-line { font-size: 1.1em; line-height: 1.45; }
+.cm-lp-h5-line { font-size: 1em; line-height: 1.5; }
+.cm-lp-h6-line { font-size: 0.9em; line-height: 1.55; }
+
+/* ---- 块级富渲染 widget（公式/表格/mermaid，见 composables/livePreviewBlocks.ts） ---- */
+.cm-lpb-math .math-block {
+  margin: 0.75em 0;
+  overflow-x: auto;
+  text-align: center;
+}
+.cm-lpb-table {
+  margin: 0.75em 0;
+  overflow-x: auto;
+}
+.cm-lpb-table table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.cm-lpb-table th,
+.cm-lpb-table td {
+  border: 1px solid var(--border);
+  padding: 6px 12px;
+}
+.cm-lpb-table th {
+  background: var(--bg-toolbar);
+  font-weight: 600;
+}
+.cm-lpb-mermaid {
+  margin: 0.75em 0;
+  text-align: center;
+}
+.cm-lpb-mermaid .mermaid-block svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* ---- CM6 编辑器样式（全局规则，不用 EditorView.theme） ----
+   真机 WebKitGTK 实测：EditorView.theme 产出的 scope class 规则（.ͼN/.cN 前缀）
+   不匹配（规则在 DOM 中但 computed 全为初始值），导致布局/字号/gutter 全部失效。
+   全局 CSS 只依赖类名本身，恒生效。类名与 CM6 内部结构对应，勿随意改。 */
+.markdown-editor-shell,
+.markdown-editor {
+  height: 100%;
+}
+/* 内部滚动架构（Obsidian 同款）：.cm-scroller 是唯一滚动容器。
+   高度链 section(flex-1) → shell(h-full) → editor(h-full) → cm-editor(100%)
+   必须完整；native wheel 在 WebKitGTK 嵌套下失效由组件内 wheel 转发兜底 */
+.markdown-editor .cm-editor {
+  height: 100%;
+  background-color: var(--bg);
+  color: var(--fg);
+}
+.markdown-editor .cm-scroller {
+  font-size: var(--reader-font-size, 16px);
+  line-height: 1.65;
+  font-family: var(--editor-font-family, ui-monospace, SFMono-Regular,
+    "JetBrains Mono", "Cascadia Code", Consolas, monospace);
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: auto;
+}
+.markdown-editor .cm-content {
+  padding: 24px 0 80px;
+}
+.markdown-editor .cm-line {
+  padding: 0 16px;
+}
+/* 单一视图是 WYSIWYG 阅读器，行号无意义；gutter 的 sticky 定位会遮住每行首字 */
+.markdown-editor .cm-gutters {
+  display: none;
+}
+.markdown-editor .cm-activeLine {
+  background-color: var(--editor-active-line-bg, rgba(0, 0, 0, 0.03));
+}
+.markdown-editor .cm-activeLineGutter {
+  background-color: var(--bg-active);
+  color: var(--link);
+}
+.markdown-editor .cm-selectionBackground,
+.markdown-editor.cm-focused .cm-selectionBackground {
+  background-color: var(--editor-selection-bg, rgba(9, 105, 218, 0.3));
+}
+.markdown-editor .cm-search {
+  background-color: var(--bg-toolbar);
+  color: var(--fg);
+  border-top: 1px solid var(--border);
+}
+.markdown-editor .cm-search input {
+  background-color: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  outline: none;
+}
+.markdown-editor .cm-search button {
+  background-color: var(--bg-btn);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.markdown-editor .cm-search button:hover {
+  background-color: var(--bg-btn-hover);
+}
+.markdown-editor .cm-panel.cm-search [name="replace"],
+.markdown-editor .cm-panel.cm-search [name="replaceAll"] {
+  display: inline-block;
+}
+
+/* livePreview 就地富文本装饰（类名见 composables/livePreview.ts 的 LP_CLASS）：
+   mark 承载字重/颜色（随光标撤回）；标题字号/行高由常驻 line 装饰承载 */
+.cm-lp-h1, .cm-lp-h2, .cm-lp-h3, .cm-lp-h4, .cm-lp-h5, .cm-lp-h6 {
+  font-weight: 600;
+}
+.cm-lp-h6 { color: var(--fg-muted); }
+.cm-lp-strong { font-weight: 700; }
+.cm-lp-em { font-style: italic; }
+.cm-lp-code {
+  font-family: var(--editor-font-family, ui-monospace, monospace);
+  background-color: var(--bg-toolbar);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+.cm-lp-link { color: var(--link); text-decoration: underline; }
+.cm-lp-strike { text-decoration: line-through; color: var(--fg-muted); }
+.cm-lp-quote {
+  border-left: 3px solid var(--border);
+  padding-left: 10px;
+  color: var(--fg-muted);
+}
+.cm-lp-codeblock { background-color: var(--bg-toolbar); }
+.cm-lp-hr { color: var(--fg-muted); }
+.cm-lp-list-mark { color: var(--fg-muted); }
+.cm-lp-image { max-width: 100%; }
+.cm-lp-image-fallback { color: var(--fg-muted); font-style: italic; }
+.cm-lp-task { vertical-align: middle; }
+
+/* 编辑器自带光标/选区指示，全局焦点环会在正文区包一圈绿框（真机实测） */
+.markdown-editor .cm-editor:focus-visible,
+.markdown-editor .cm-content:focus-visible,
+.markdown-editor .cm-scroller:focus-visible {
+  outline: none;
+}
+
+/* ---- CM6 baseTheme 关键布局规则的全局副本 ----
+   真机 WebKitGTK 实测：CM6 的 scope 样式表（含 baseTheme）规则不生效，
+   .cm-scroller 退化为普通 block（无 overflow/高度约束）导致内部滚动失效。
+   以下规则逐条复制自 @codemirror/view 的 baseTheme（6.43.x），选择器去 scope 前缀。
+   升级 @codemirror/view 时需对照核对。 */
+.markdown-editor .cm-editor {
+  position: relative !important;
+  box-sizing: border-box;
+  display: flex !important;
+  flex-direction: column;
+}
+.markdown-editor .cm-scroller {
+  display: flex !important;
+  align-items: flex-start !important;
+  line-height: 1.4;
+  position: relative;
+  z-index: 0;
+  overflow-anchor: none;
+}
+.markdown-editor .cm-content {
+  margin: 0;
+  flex-grow: 2;
+  flex-shrink: 0;
+  display: block;
+  white-space: pre;
+  word-wrap: normal;
+  box-sizing: border-box;
+  min-height: 100%;
+  outline: none;
+}
+.markdown-editor .cm-content[contenteditable="true"] {
+  -webkit-user-modify: read-write-plaintext-only;
+}
+.markdown-editor .cm-lineWrapping {
+  white-space: break-spaces;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  flex-shrink: 1;
+}
+.markdown-editor .cm-line {
+  display: block;
+}
+.markdown-editor .cm-layer {
+  user-select: none;
+  position: absolute;
+  left: 0;
+  top: 0;
+  /* 不抄 baseTheme 的 contain: size style——WebKitGTK 下 contain 参与
+     IntersectionObserver 的尺寸判定，疑似导致编辑器被报不相交（视口冻结） */
+}
+.markdown-editor .cm-layer > * {
+  position: absolute;
+}
+.markdown-editor .cm-cursorLayer {
+  pointer-events: none;
+}
+.markdown-editor .cm-editor.cm-focused > .cm-scroller > .cm-cursorLayer {
+  animation: steps(1) cm-blink 1.2s infinite;
+}
+@keyframes cm-blink { 0% {} 50% { opacity: 0; } 100% {} }
+@keyframes cm-blink2 { 0% {} 50% { opacity: 0; } 100% {} }
+.markdown-editor .cm-cursor,
+.markdown-editor .cm-dropCursor {
+  border-left: 1.2px solid black;
+  margin-left: -0.6px;
+  pointer-events: none;
+}
+.markdown-editor .cm-cursor {
+  display: none;
+}
+.markdown-editor .cm-editor.cm-focused > .cm-scroller > .cm-cursorLayer .cm-cursor {
+  display: block;
+}
+.markdown-editor .cm-dropCursor {
+  position: absolute;
+}
+.markdown-editor .cm-iso {
+  unicode-bidi: isolate;
+}
+.markdown-editor .cm-announced {
+  position: fixed;
+  top: -10000px;
+}
+@media print {
+  .markdown-editor .cm-announced { display: none; }
+}
+.markdown-editor .cm-selectionHandle {
+  background-color: currentColor;
+  width: 1.5px;
+}
+
+[data-theme="dark"] .markdown-editor .cm-cursor {
+  border-left-color: #ddd;
+}
+
+/* KaTeX 块级公式必须覆盖 CM6 行包裹的 white-space：
+   .cm-lineWrapping 的 break-spaces 在 WebKitGTK 下会渗透进 KaTeX 内部，
+   把 aligned/matrix 的空格当可断点拆行 → 公式重叠错乱。
+   KaTeX 自身 .katex{white-space:nowrap} 在 WebKitGTK 优先级不足，此处强制。 */
+.markdown-editor .cm-lpb-math,
+.markdown-editor .cm-lpb-math .katex,
+.markdown-editor .cm-lpb-math .katex-display,
+.markdown-editor .cm-lpb-math .katex * {
+  white-space: nowrap !important;
+}

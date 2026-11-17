@@ -194,11 +194,13 @@ describe("LeftRail 滚动淡化", () => {
 
   it("卸载时移除滚动监听并清理计时器", async () => {
     vi.useFakeTimers();
-    const spy = vi.spyOn(scrollRoot, "removeEventListener");
+    // 滚动监听挂在 document（capture），与具体滚动容器解耦
+    const spy = vi.spyOn(document, "removeEventListener");
     const { unmount } = renderLeftRail({ activePanel: null });
     dispatchScroll();
     unmount();
-    expect(spy).toHaveBeenCalledWith("scroll", expect.any(Function));
+    expect(spy).toHaveBeenCalledWith("scroll", expect.any(Function), { capture: true });
     expect(() => vi.advanceTimersByTime(2000)).not.toThrow();
+    spy.mockRestore();
   });
 });

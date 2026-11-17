@@ -105,8 +105,6 @@ function onScroll(): void {
   }, SCROLL_DIM_DELAY);
 }
 
-let scrollTarget: HTMLElement | null = null;
-
 function toggleOpen(): void {
   clearHoverOpenTimer();
   clearAutoHideTimer();
@@ -181,8 +179,9 @@ function onKeydown(e: KeyboardEvent): void {
 }
 
 onMount(() => {
-  scrollTarget = document.querySelector(SCROLL_ROOT_SELECTOR);
-  scrollTarget?.addEventListener("scroll", onScroll, { passive: true });
+  // 滚动容器是 CM6 的 .cm-scroller（异步挂载），onMount 时可能尚不存在；
+  // scroll 不冒泡但可在 document 上 capture 捕获，与具体容器解耦
+  document.addEventListener("scroll", onScroll, { capture: true, passive: true });
   updateProgress();
   document.addEventListener("click", onGlobalClick);
   window.addEventListener("keydown", onKeydown);
@@ -192,7 +191,7 @@ onDestroy(() => {
   clearHoverOpenTimer();
   clearAutoHideTimer();
   clearDimTimer();
-  scrollTarget?.removeEventListener("scroll", onScroll);
+  document.removeEventListener("scroll", onScroll, { capture: true });
   document.removeEventListener("click", onGlobalClick);
   window.removeEventListener("keydown", onKeydown);
 });

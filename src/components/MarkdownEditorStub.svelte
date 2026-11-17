@@ -8,7 +8,6 @@
    */
   interface Props {
     modelValue?: string;
-    theme?: string;
     currentFile?: string;
     onUpdateModelValue?: (v: string) => void;
   }
@@ -22,6 +21,7 @@
     return 1;
   }
   export function scrollToLine(_line: number): void {}
+  export function getScrollElement(): HTMLElement | null { return null; }
   export function getLinePositionSource(): import("../composables/useSectionMarkers.svelte.ts").LinePositionSource | null { return null; }
   export function getContentElement(): HTMLElement | null { return null; }
   export function resolveSourceLines(_range: Range): [number, number] | null { return null; }

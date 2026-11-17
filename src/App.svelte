@@ -92,6 +92,7 @@ type MarkdownEditorHandle = {
   getLinePositionSource(): import("./composables/useSectionMarkers.svelte.ts").LinePositionSource | null;
   getContentElement(): HTMLElement | null;
   resolveSourceLines(range: Range): [number, number] | null;
+  getScrollElement(): HTMLElement | null;
 };
 type SearchPanelHandle = { focusInput(): void };
 let viewerElState = $state<HTMLElement | null>(null);
@@ -107,7 +108,8 @@ const editorLoader = createLazyLoader(
   }
 );
 const ensureEditorModule = editorLoader.ensure;
-const viewerEl = { get value() { return viewerElState; } };
+/** 唯一滚动容器 = CM6 的 .cm-scroller（内部滚动）；编辑器未挂载时回退 section */
+const viewerEl = { get value() { return editorState?.getScrollElement() ?? viewerElState; } };
 /** 单一视图：批注 / AI 选区作用于 CM6 的 .cm-content，不再有 markdown-it 渲染 DOM */
 const annotationContainer = { get value() { return editorState?.getContentElement() ?? null; } };
 /** 行号由 CM6 posAtDOM / doc.lineAt 精确换算（selectionToSourceLines 的解析器） */
@@ -881,7 +883,10 @@ window.addEventListener("resize", recalcSearchPosition, { passive: true });
     <main class="layout flex min-h-0 flex-1 overflow-hidden">
       <!-- tabindex="-1"（原 Vue 为 "0"）：Svelte a11y 禁止非交互元素挂非负 tabindex，
            内容内链接/按钮仍可 Tab 到达，点击本区仍可聚焦滚动 -->
-      <section bind:this={viewerElState} class="viewer relative min-h-0 flex-1 max-[1199px]:[--reader-max-width:100%] overflow-auto" data-scroll-root tabindex="-1" onscroll={onViewerScroll}>
+      <!-- overflow-hidden：滚动容器是 CM6 的 .cm-scroller（内部滚动，Obsidian 同款），
+           wheel 失效由 MarkdownEditor 内转发兜底；嵌套 overflow 容器原生 wheel
+           在 WebKitGTK/Wayland 失效（tauri#14427），section 绝不能再滚 -->
+      <section bind:this={viewerElState} class="viewer relative min-h-0 flex-1 max-[1199px]:[--reader-max-width:100%] overflow-hidden" tabindex="-1">
         {#if appStore.errorMsg}
           <div class="error cursor-pointer px-4 py-2 text-xs text-danger bg-[rgba(207,34,46,0.08)]" role="presentation" onclick={() => (appStore.errorMsg = "")}>{appStore.errorMsg}</div>
         {/if}
@@ -904,7 +909,7 @@ window.addEventListener("resize", recalcSearchPosition, { passive: true });
           </div>
         {:else}
           {#if EditorComponent}
-            <EditorComponent bind:this={editorState} modelValue={draftContent} theme={appStore.theme} currentFile={currentFile} onUpdateModelValue={onDraftUpdate} />
+            <EditorComponent bind:this={editorState} modelValue={draftContent} currentFile={currentFile} onUpdateModelValue={onDraftUpdate} onScroll={onViewerScroll} />
           {:else}
             <!-- 编辑器模块（CodeMirror）按需加载中的占位：通常瞬间完成，避免首屏静态加载重块 -->
             <div class="flex h-full items-center justify-center text-sm text-fg-muted" aria-busy="true"></div>

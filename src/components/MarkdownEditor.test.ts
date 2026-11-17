@@ -21,7 +21,6 @@ afterEach(() => cleanup());
 /** 组件必填 props + 本测试用到的可选回调 */
 interface MountProps {
   modelValue: string;
-  theme: "light" | "dark";
   onReady?: () => void;
 }
 
@@ -38,7 +37,6 @@ describe("MarkdownEditor / 最小接入", () => {
     const onReady = vi.fn();
     const { container } = await mountEditor({
       modelValue: "# Title\n\nbody\n",
-      theme: "light",
       onReady,
     });
     expect(container.querySelector(".cm-editor")).not.toBeNull();
@@ -50,7 +48,6 @@ describe("MarkdownEditor / 最小接入", () => {
     // 光标默认在文档开头（第 1 行标题）→ 第 3 行删除线 off-cursor，应就地渲染
     const { container } = await mountEditor({
       modelValue: "# Title\n\n~~gone~~\n",
-      theme: "light",
     });
     const cmContent = container.querySelector(".cm-content");
     expect(cmContent).not.toBeNull();
@@ -66,16 +63,14 @@ describe("MarkdownEditor / 最小接入", () => {
   it("GFM 语法已接入：任务复选框 widget 在组件中生成", async () => {
     const { container } = await mountEditor({
       modelValue: "# Title\n\n- [ ] todo\n",
-      theme: "light",
     });
     // 若组件误用裸 markdown()，无 TaskMarker 节点 → 不会有 checkbox widget
     expect(container.querySelector(".cm-lp-task")).not.toBeNull();
   });
 
-  it("dark 主题挂载不报错", async () => {
+  it("不同文档挂载不报错", async () => {
     const { container } = await mountEditor({
       modelValue: "# Dark\n",
-      theme: "dark",
     });
     expect(container.querySelector(".cm-editor")).not.toBeNull();
   });
@@ -84,7 +79,6 @@ describe("MarkdownEditor / 最小接入", () => {
     // 阶段二 Task 6：批注 / AI 选区不再依赖 markdown-it 渲染 DOM 的 data-source-line
     const { container, component } = await mountEditor({
       modelValue: "# Title\n\nsecond line\n\nthird line\n",
-      theme: "light",
     });
     const content = component.getContentElement();
     expect(content).not.toBeNull();
@@ -107,7 +101,6 @@ describe("MarkdownEditor / 最小接入", () => {
     // 阶段二 Task 3：删除 useFindInPage 的 DOM 高亮后，页内查找由 CM6 接管
     const { container, component } = await mountEditor({
       modelValue: "# Title\n\nfind me\n",
-      theme: "light",
     });
     expect(container.querySelector(".cm-search")).toBeNull();
     component.openSearch();
