@@ -48,7 +48,7 @@ Glim 是一个轻量、快速、所见即所得的 Markdown 桌面阅读器与�
 
 ### 悬浮布局（默认）
 - 左侧 40px 悬浮工具栏 + 右侧章节标记点窄条，正文全宽沉浸阅读，不因侧栏被压缩
-- 15 个图标按钮，按导航 / 内容 / 动作 / 工具分组：文件树、最近文档、搜索、批注列表、书签、新建、打开文件、打开文件夹、导出、编辑/预览切换、AI、设置、帮助、语言切换、主题切换
+- 16 个图标按钮，按导航 / 内容 / 动作 / 工具分组：文件树、最近文档、搜索、批注列表、书签、新建、打开文件、打开文件夹、导出、编辑/预览切换、微信导入、AI、设置、帮助、语言切换、主题切换
 - 语言切换按钮（🌐）动态显示当前语言（"中"/"En"），点击立即切换中英文界面
 - 主题切换按钮（🌓）一键切换亮色/暗色主题
 - 编辑/预览切换按钮（✎/👁）根据当前模式动态变换图标
@@ -82,7 +82,8 @@ Glim 是一个轻量、快速、所见即所得的 Markdown 桌面阅读器与�
 - 阅读字号、行高、宽度、字体可调（支持自定义字体与系统字体）
 
 ### 编辑
-- CodeMirror 6 源码编辑模式
+- CodeMirror 6 源码编辑模式，单一 CM6 视图（所见即所得），块级内容由 livePreview widget 就地渲染
+- 编辑器语法高亮采用 class 型全局规则（`.tok-*`），绕开 WebKitGTK 不应用 CM6 内部 style 标签的问题，亮 / 暗主题均可可靠着色
 - 预览 / 编辑一键切换（`Ctrl+E`），按源码行同步视口位置
 - 加粗 / 斜体 / 下划线 / 高亮 / 行内代码等格式化快捷键
 - 查找替换（`Ctrl+F` / `Ctrl+H`）与跳转行（`Ctrl+G`）
@@ -120,6 +121,13 @@ Glim 是一个轻量、快速、所见即所得的 Markdown 桌面阅读器与�
 - **授权根之外**的目录（如 `/opt`、`/etc`）：首次打开其中的文档时弹出**授权提示**，确认后为该目录追加会话级读写授权并自动重试打开，拒绝则保留原有的「读取失败」提示
 - 授权仅在本次运行会话内有效，重启后再次询问；通过系统文件选择器选中的文件/文件夹本身即隐式授权
 - 文件树与全局搜索不主动列出 `.` 开头的隐藏目录以及 `node_modules` / `target`，可经「打开文件夹」或直接打开其中某个文件进入
+
+### 微信导入
+- 从微信 Linux 原生版（4.x）的「文件传输助手」批量提取链接并转换为 Markdown 文档
+- 自动探测微信数据目录与账号，读取本地消息库；密钥经内存扫描提取（微信 ≥ 4.1.13 不再在内存缓存密钥，暂不支持自动提取）
+- 全程本地处理：扫描链接、抓取网页正文转 Markdown，不做任何上传
+- 勾选目标链接、选择输出目录后批量转换，支持跳过已存在文件、进度显示与中途取消
+- 入口：左侧栏「微信导入」按钮（默认悬浮布局）；经典布局下顶部工具栏同步保留入口
 
 ### 导出与打印
 - **PDF**：Edge headless，所见即所得
@@ -224,7 +232,7 @@ pnpm tauri build
 
 ## 技术栈
 
-Tauri 2 · Svelte 5 · TypeScript · Vite · Tailwind CSS 4 · markdown-it · CodeMirror 6 · KaTeX · Mermaid · highlight.js · Svelte 5 runes 自研 i18n · pandoc · notify · tauri-plugin-single-instance / dialog / fs / opener / http / window-state / system-fonts
+Tauri 2 · Svelte 5 · TypeScript · Vite · Tailwind CSS 4 · markdown-it · CodeMirror 6 · KaTeX · Mermaid · highlight.js · Svelte 5 runes 自研 i18n · pandoc · notify · rusqlite / dom_smoothie / htmd（微信导入）· tauri-plugin-single-instance / dialog / fs / opener / http / window-state / system-fonts
 
 ---
 

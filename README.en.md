@@ -48,7 +48,7 @@ Small footprint (~10 MB), fast startup, with support for multi-tabs, source edit
 
 ### Floating Layout (default)
 - 40px floating left toolbar + right section-marker rail, full-width immersive reading without sidebars compressing content
-- 15 icon buttons grouped by navigation / content / actions / tools: file tree, recent, search, annotations, bookmarks, new file, open file, open folder, export, edit/preview toggle, AI, settings, help, language toggle, theme toggle
+- 16 icon buttons grouped by navigation / content / actions / tools: file tree, recent, search, annotations, bookmarks, new file, open file, open folder, export, edit/preview toggle, WeChat import, AI, settings, help, language toggle, theme toggle
 - Language toggle button (🌐) dynamically shows current language ("中"/"En"), click to switch between Chinese and English UI
 - Theme toggle button (🌓) one-click switch between light and dark themes
 - Edit/preview toggle button (✎/👁) dynamically changes icon based on current mode
@@ -82,7 +82,8 @@ Small footprint (~10 MB), fast startup, with support for multi-tabs, source edit
 - Adjustable reading font size, line height, width, and font family (custom fonts and system fonts supported)
 
 ### Editing
-- CodeMirror 6 source editing mode
+- CodeMirror 6 source editing mode with a single CM6 view (WYSIWYG); block content is rendered in place by livePreview widgets
+- Editor syntax highlighting uses class-based global rules (`.tok-*`), avoiding WebKitGTK's refusal to apply CM6's internal style tags; works reliably in both light and dark themes
 - One-click toggle between preview and edit (`Ctrl+E`), with synchronized viewport position based on source lines
 - Formatting shortcuts: bold / italic / underline / highlight / inline code
 - Find & replace (`Ctrl+F` / `Ctrl+H`) and go-to-line (`Ctrl+G`)
@@ -120,6 +121,13 @@ Small footprint (~10 MB), fast startup, with support for multi-tabs, source edit
 - For directories **outside the authorized roots** (e.g. `/opt`, `/etc`): the first time a document there is opened, a **permission prompt** appears; confirming grants session-scoped read/write access to that directory and automatically retries the open, declining keeps the normal "read failed" error
 - Grants last for the current app session only and are re-asked after a restart; paths picked through the system file dialog are implicitly authorized
 - The file tree and global search do not list dot-directories or `node_modules` / `target`; use "Open Folder" or open a file inside them to navigate there
+
+### WeChat Import
+- Batch-extract links from WeChat for Linux (4.x) "File Transfer" and convert them into Markdown documents
+- Auto-detects the WeChat data directory and account, reads the local message database; the decryption key is extracted from process memory (WeChat ≥ 4.1.13 no longer caches the key in memory, so automatic extraction is not supported)
+- Fully local: scans links and fetches page content into Markdown, nothing is uploaded
+- Select target links and an output directory, then convert in batch with skip-existing, progress display, and cancel support
+- Entry point: the "WeChat import" button in the left rail (default floating layout); also retained in the top toolbar of the classic layout
 
 ### Export & Print
 - **PDF**: Edge headless, WYSIWYG
@@ -225,7 +233,7 @@ Requirements: Node.js ≥ 18, pnpm ≥ 8, Rust ≥ 1.77, WebView2 Runtime, VS Bu
 
 ## Tech Stack
 
-Tauri 2 · Svelte 5 · TypeScript · Vite · Tailwind CSS 4 · markdown-it · CodeMirror 6 · KaTeX · Mermaid · highlight.js · Svelte 5 runes in-house i18n · pandoc · notify · tauri-plugin-single-instance / dialog / fs / opener / http / window-state / system-fonts
+Tauri 2 · Svelte 5 · TypeScript · Vite · Tailwind CSS 4 · markdown-it · CodeMirror 6 · KaTeX · Mermaid · highlight.js · Svelte 5 runes in-house i18n · pandoc · notify · rusqlite / dom_smoothie / htmd (WeChat import) · tauri-plugin-single-instance / dialog / fs / opener / http / window-state / system-fonts
 
 ---
 

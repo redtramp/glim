@@ -1,5 +1,30 @@
 # 更新日志
 
+## [0.10.0] - 2026-12-17
+
+### 新增
+- **微信文件助手链接转 Markdown**：新增 Rust `wechat` 模块（环境检测 / 密钥提取 / 消息库解密 / 文件传输助手链接扫描 / 网页正文抓取转换）及 4 个 IPC 命令；前端新增 `WechatImportDialog`，覆盖「检测 → 扫描链接 → 勾选 → 选输出目录 → 批量转换 → 进度 / 汇总」全流程，全程本地处理不上传。微信 ≥ 4.1.13 不再在内存缓存密钥，自动提取暂不支持（界面给出版本提示）
+- 左侧栏新增「微信导入」动作按钮（`wechat-import`，位于「编辑」之后），接入默认悬浮布局；经典布局顶部工具栏同步保留入口
+- 单一 CM6 视图下新增块级富渲染（livePreview）：代码块 / 数学公式 / Mermaid 图表以 widget 就地渲染，隐藏行压 0 高消除块级内容下方虚空
+
+### 变更
+- 编辑器收敛为**单一 CM6 视图**（WYSIWYG）：删除预览 / 编辑二态与双字号；批注 / AI 选区与 TOC 统一改用 CM6 位置体系；页内查找统一走 `@codemirror/search`，导出改为离屏 markdown-it 渲染，不再依赖视图 DOM
+- 悬浮布局左栏图标增至 16 个（新增「微信导入」），`LEFT_PANEL_META` 分组与相关测试索引同步
+
+### 修复
+- **CM6 语法高亮改 class 型规则**：WebKitGTK 不应用 CM6 内部 `.ͼN` style 标签，高亮此前从未生效；现以 `HighlightStyle.define` 输出 `.tok-*` 类、颜色在 `app.css` 用普通规则定义，亮 / 暗主题均可靠
+- **Mermaid 渲染**：取消固定高度避免时序图等下半部分被裁；SVG 根 `font-family/size` 与白名单 presentation attribute 直写，修复 WebKitGTK 下连线标签压线、文字出框与黑块
+- 修复滚动离开初始视口后正文空白（CM6 视口冻结），滚动条贴窗口右缘
+- 修复左侧文字裁切与标题行高抖动
+- **微信检测 null 重试死循环**：检测结果 `null` 或调用异常统一归一为「未找到」稳定状态，`checkDone` 与结果解耦，杜绝 `$effect` 无限重试
+
+### 工程
+- 版本号升至 0.10.0（`package.json` / `Cargo.toml` / `tauri.conf.json`）
+- 新增 `WechatImportDialog` 组件测试（含 null 检测不重入回归）与 `AppMount` 左侧栏接线测试；全量 819 用例通过（48 文件），`pnpm check` 0 errors / 0 warnings
+- `.mimosa/` 工具缓存目录加入 `.gitignore`
+
+---
+
 ## [0.9.1] - 2026-11-02
 
 ### 新增

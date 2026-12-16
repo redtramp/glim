@@ -49,6 +49,9 @@ AGENTS.md
 # Kilo local tooling
 .kilo/
 
+# Local tooling caches (mimosa)
+.mimosa/
+
 # Local docs / drafts
 docs/
 
