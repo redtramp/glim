@@ -23,6 +23,8 @@
     type SelectionRange,
   } from "@codemirror/state";
   import { EditorView, keymap, drawSelection } from "@codemirror/view";
+  import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+  import { tags as t } from "@lezer/highlight";
   import { indentWithTab } from "@codemirror/commands";
   import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
   import {
@@ -166,6 +168,31 @@
     );
   }
 
+  /** class 型语法高亮：basicSetup 的 defaultHighlightStyle 走 CM6 内部 style
+   *  标签（.ͼN scope），真机 WebKitGTK 对该类规则不应用（与 theme 同根问题，
+   *  见 app.css「CM6 编辑器样式」注）→ 高亮从未生效。改用 .tok-* 全局类，
+   *  颜色在 app.css 以普通规则定义，跨引擎可靠。 */
+  const markdownHighlight = HighlightStyle.define([
+    { tag: t.heading1, class: "tok-h1" },
+    { tag: t.heading2, class: "tok-h2" },
+    { tag: t.heading3, class: "tok-h3" },
+    { tag: t.heading4, class: "tok-h4" },
+    { tag: t.heading5, class: "tok-h5" },
+    { tag: t.heading6, class: "tok-h6" },
+    { tag: t.strong, class: "tok-strong" },
+    { tag: t.emphasis, class: "tok-em" },
+    { tag: t.strikethrough, class: "tok-strike" },
+    { tag: t.link, class: "tok-link" },
+    { tag: t.url, class: "tok-url" },
+    { tag: t.monospace, class: "tok-code" },
+    { tag: t.quote, class: "tok-quote" },
+    { tag: t.list, class: "tok-list" },
+    { tag: t.keyword, class: "tok-kw" },
+    { tag: t.string, class: "tok-str" },
+    { tag: t.number, class: "tok-num" },
+    { tag: t.comment, class: "tok-comment" },
+  ]);
+
   function createEditor() {
     if (!host) return;
     view = new EditorView({
@@ -175,6 +202,8 @@
         extensions: [
           basicSetup,
           drawSelection(),
+          // class 型高亮（见 markdownHighlight 注），后置覆盖 basicSetup 的默认
+          syntaxHighlighting(markdownHighlight),
           // 必须用 markdownLanguage（含 GFM）而非裸 markdown()：后者不解析
           // 删除线 / 表格 / 任务列表节点，livePreview 的对应装饰会在真机上静默失效。
           markdown({ base: markdownLanguage }),

@@ -283,6 +283,15 @@ textarea,
 .markdown-editor .cm-line {
   padding: 0 16px;
 }
+/* 被 hide 的围栏/内容行残留：内容已 replace 为空但行框仍在，
+   压到 0 高消除块级公式/mermaid 下方的虚空（真机实证 ~26px/行） */
+.markdown-editor .cm-lpb-hidden-line {
+  height: 0;
+  line-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+}
 /* 单一视图是 WYSIWYG 阅读器，行号无意义；gutter 的 sticky 定位会遮住每行首字 */
 .markdown-editor .cm-gutters {
   display: none;
@@ -474,3 +483,37 @@ textarea,
   padding-left: max(48px, calc((100% - var(--reader-max-width, 900px)) / 2));
   padding-right: max(48px, calc((100% - var(--reader-max-width, 900px)) / 2));
 }
+
+/* ---- CM6 语法高亮（class 型，.tok-*）----
+   basicSetup 的 defaultHighlightStyle 走 CM6 内部 style 标签（.ͼN scope），
+   真机 WebKitGTK 不应用 → 高亮从未生效。此处以普通全局规则着色，跨引擎可靠。
+   色值取 GitHub 亮色主题语义；暗色由 [data-theme="dark"] 覆盖。 */
+.markdown-editor .tok-h1 { font-size: 1.6em; font-weight: 700; }
+.markdown-editor .tok-h2 { font-size: 1.4em; font-weight: 700; }
+.markdown-editor .tok-h3 { font-size: 1.2em; font-weight: 700; }
+.markdown-editor .tok-h4 { font-size: 1.1em; font-weight: 700; }
+.markdown-editor .tok-h5 { font-size: 1em; font-weight: 700; }
+.markdown-editor .tok-h6 { font-size: 0.9em; font-weight: 700; }
+.markdown-editor .tok-strong { font-weight: 700; }
+.markdown-editor .tok-em { font-style: italic; }
+.markdown-editor .tok-strike { text-decoration: line-through; }
+.markdown-editor .tok-link { color: var(--link, #4f8ff7); }
+.markdown-editor .tok-url { color: var(--link, #4f8ff7); opacity: 0.8; }
+.markdown-editor .tok-code {
+  font-family: var(--editor-font-family, ui-monospace, monospace);
+  background: var(--bg-code, rgba(135, 131, 120, 0.15));
+  border-radius: 3px;
+  padding: 0 3px;
+}
+.markdown-editor .tok-quote { color: var(--text-muted, #6b7280); font-style: italic; }
+.markdown-editor .tok-kw { color: #cf222e; }
+.markdown-editor .tok-str { color: #0a3069; }
+.markdown-editor .tok-num { color: #0550ae; }
+.markdown-editor .tok-comment { color: #6e7781; font-style: italic; }
+
+:root[data-theme="dark"] .markdown-editor .tok-kw { color: #ff7b72; }
+:root[data-theme="dark"] .markdown-editor .tok-str { color: #a5d6ff; }
+:root[data-theme="dark"] .markdown-editor .tok-num { color: #79c0ff; }
+:root[data-theme="dark"] .markdown-editor .tok-comment { color: #8b949e; }
+:root[data-theme="dark"] .markdown-editor .tok-link,
+:root[data-theme="dark"] .markdown-editor .tok-url { color: #58a6ff; }

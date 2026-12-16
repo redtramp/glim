@@ -313,12 +313,32 @@ function inlineMermaidSvgStyles(svg: string): string {
 
     let applied = 0;
     for (const { sel, decls } of rules) {
-      // mermaid 选择器形如 "#svgId .a .b" / "#svgId .node rect"。剥掉开头的
-      // id 段后剩余部分在 svg 根内查询——后代组合（.node rect）与纯元素名
-      // （rect）都能命中。同 svg 内 id 唯一，剥前缀等价于原作用域。
+      // mermaid 选择器形如 "#svgId .a .b" / "#svgId .node rect" / "#svgId"
+      //（只匹配 svg 根：font-family/size 声明）。剥 id 前缀后查询；
+      // rest 为空表示规则只针对根元素，直接落 attribute 到根。
       const parts = sel.split(/\s+/).filter(Boolean);
       const rest = parts.filter((p) => !p.startsWith("#")).join(" ");
-      if (!rest) continue;
+      if (!rest) {
+        for (const decl of decls.split(";")) {
+          const idx = decl.indexOf(":");
+          if (idx <= 0) continue;
+          const prop = decl.slice(0, idx).trim().toLowerCase();
+          const value = decl.slice(idx + 1).trim().toLowerCase();
+          // svg 根的 font-family/size 决定全局文字度量：缺失会让文字用
+          // 继承的 monospace（更宽）→ 布局算好的框装不下文字 → 溢出错位
+          //（真机实证：连线标签压线、时序图参与者文字出框）。
+          // family 归一为 sans-serif：mermaid 布局与最终渲染用同一度量，
+          // 避免指定字体在真机缺失时回退出不同宽度
+          if (prop === "font-size" || prop === "font-family") {
+            root.setAttribute(
+              prop,
+              prop === "font-family" ? "sans-serif" : value,
+            );
+            applied += 1;
+          }
+        }
+        continue;
+      }
       let els: Element[];
       try {
         els = Array.from(root.querySelectorAll(rest));
@@ -341,18 +361,41 @@ function inlineMermaidSvgStyles(svg: string): string {
             // 而非 style 属性——真机实证 WebKitGTK 对 innerHTML 注入 SVG 的
             // style 属性 fill 不生效（computed 黑），attribute 是最后可靠通道
             el.setAttribute(prop, value);
-          } else if (prop === "stroke-width") {
-            el.setAttribute("stroke-width", value);
-          } else if (prop === "opacity" || prop === "fill-opacity" || prop === "stroke-opacity") {
+          } else if (SVG_ATTR_PROPS.has(prop)) {
+            // 白名单内的其余 SVG presentation attribute（线宽/虚线/透明度/
+            // 文字排版）：文字类声明缺失会导致标签错位（真机实证）
             el.setAttribute(prop, value);
-          } else if (prop === "stroke-dasharray") {
-            el.setAttribute("stroke-dasharray", value);
           }
         }
         applied += 1;
       }
     }
     if (applied === 0) return svg;
+
+    // 删除 <style> 后，把 mermaid 原生 style 属性（stroke-width/dasharray 等）
+    // 的可映射项搬到 presentation attribute：style 属性在真机不可靠（同上）
+    for (const el of Array.from(root.querySelectorAll("[style]"))) {
+      const raw = el.getAttribute("style") ?? "";
+      for (const decl of raw.split(";")) {
+        const idx = decl.indexOf(":");
+        if (idx <= 0) continue;
+        const prop = decl.slice(0, idx).trim().toLowerCase();
+        const value = decl.slice(idx + 1).trim().toLowerCase();
+        if (!prop || !value) continue;
+        if (
+          prop === "stroke-width" ||
+          prop === "stroke-dasharray" ||
+          prop === "fill" ||
+          prop === "stroke" ||
+          prop === "opacity"
+        ) {
+          // attribute 优先级低于 style；同名以 style 为准的行为在本引擎已不可
+          // 依赖，直接双写一致值（这里值即最终值，无双向覆盖问题）
+          el.setAttribute(prop, value);
+        }
+      }
+      el.removeAttribute("style");
+    }
 
     // 删除 <style> 后序列化
     const styleEl = root.querySelector("style");
@@ -364,6 +407,23 @@ function inlineMermaidSvgStyles(svg: string): string {
     return svg; // 任何解析异常回退原文（保底可显示，即便黑块）
   }
 }
+
+/** 可安全落为 SVG presentation attribute 的白名单（含文字排版） */
+const SVG_ATTR_PROPS = new Set([
+  "stroke-width",
+  "stroke-dasharray",
+  "stroke-linecap",
+  "stroke-linejoin",
+  "opacity",
+  "fill-opacity",
+  "stroke-opacity",
+  "font-size",
+  "font-family",
+  "font-weight",
+  "text-anchor",
+  "dominant-baseline",
+  "letter-spacing",
+]);
 
 let mermaidIdCounter = 0;
 

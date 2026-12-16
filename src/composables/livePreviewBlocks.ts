@@ -190,9 +190,9 @@ export class MermaidWidget extends WidgetType {
   toDOM(): HTMLElement {
     const wrap = document.createElement("div");
     wrap.className = LPB_CLASS.mermaid;
-    // 图表高度差异大且渲染慢：外层恒定高度 + 内部滚动，高度永不变化
-    wrap.style.height = this.estimatedHeight + "px";
-    wrap.style.overflow = "auto";
+    // 不设固定高度：图表高度差异大（时序图可达数百 px），固定 240px 会裁掉
+    // 图的下半部分（真机实证"图形只显示一半"）。占位期无高度（源码文本撑起），
+    // SVG 渲染完成后由 notifyRendered→requestMeasure 重测真实高度。
     if (this.rendered) {
       wrap.innerHTML = this.rendered;
       return wrap;
@@ -495,6 +495,7 @@ export function buildBlockDecorations(state: EditorState): BlockDecorations {
   const cursor = state.selection.main.head;
   const deco: Range<Decoration>[] = [];
   const atomic: Range<Decoration>[] = [];
+  const hideLines: number[] = [];
   const sorted = ranges.sort((a, b) => a.from - b.from);
   for (const r of sorted) {
     // 光标落在整块范围（默认自身区间）内：露源码可编辑
@@ -502,8 +503,11 @@ export function buildBlockDecorations(state: EditorState): BlockDecorations {
     if (cursor >= region.from && cursor <= region.to) continue;
     if (r.from >= r.to) continue;
     if (r.kind === "hide") {
-      // 空 replace：隐藏围栏/内容行，源码保留可编辑
+      // 空 replace：隐藏围栏/内容行，源码保留可编辑；
+      // 行装饰把残留行高压到 0——否则每个被隐藏行仍占 ~26px，多行块级
+      // 公式下方会出现大段虚空（真机实证：麦克斯韦 8 行块 ≈180px 空隙）
       deco.push(Decoration.replace({}).range(r.from, r.to));
+      hideLines.push(state.doc.lineAt(r.from).number);
       continue;
     }
     if (r.kind === "insert") {
@@ -519,6 +523,13 @@ export function buildBlockDecorations(state: EditorState): BlockDecorations {
     );
     deco.push(range);
     atomic.push(range);
+  }
+  // 折叠被隐藏行（行装饰，line class 压行高；与 replace 同排序侧合并）
+  for (const ln of hideLines) {
+    const line = state.doc.line(ln);
+    deco.push(
+      Decoration.line({ class: "cm-lpb-hidden-line" }).range(line.from),
+    );
   }
   return {
     decorations: Decoration.set(deco, true),
