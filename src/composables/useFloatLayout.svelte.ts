@@ -9,6 +9,7 @@ export type LeftPanelID =
   | "open-file"
   | "open-folder"
   | "export"
+  | "wechat-import"
   | "ai"
   | "settings"
   | "help"
@@ -32,6 +33,7 @@ export const LEFT_PANEL_META: LeftPanelMeta[] = [
   { id: "open-folder", labelKey: "float.openFolder", group: "actions" },
   { id: "export", labelKey: "float.export", group: "actions" },
   { id: "edit", labelKey: "float.editToggle", group: "actions" },
+  { id: "wechat-import", labelKey: "float.wechatImport", group: "actions" },
   { id: "ai", labelKey: "float.ai", group: "tools" },
   { id: "settings", labelKey: "float.settings", group: "tools" },
   { id: "help", labelKey: "float.help", group: "tools" },
@@ -49,6 +51,7 @@ export const ACTION_PANEL_IDS: ReadonlySet<LeftPanelID> = new Set([
   "open-folder",
   "export",
   "edit",
+  "wechat-import",
 ]);
 
 const CLOSE_EXEMPT_SELECTORS =

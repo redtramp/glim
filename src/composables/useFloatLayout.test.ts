@@ -28,8 +28,8 @@ describe("useFloatLayout", () => {
       expect(floatLayout.state.leftPanelLoaded.size).toBe(0);
     });
 
-    it("LEFT_PANEL_META 包含 15 个面板", () => {
-      expect(LEFT_PANEL_META).toHaveLength(15);
+    it("LEFT_PANEL_META 包含 16 个面板", () => {
+      expect(LEFT_PANEL_META).toHaveLength(16);
       const ids = LEFT_PANEL_META.map((m) => m.id);
       // 新顺序：navigation → content → actions → tools
       expect(ids).toEqual([
@@ -43,6 +43,7 @@ describe("useFloatLayout", () => {
         "open-folder",
         "export",
         "edit",
+        "wechat-import",
         "ai",
         "settings",
         "help",

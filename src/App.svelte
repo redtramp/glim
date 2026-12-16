@@ -58,6 +58,7 @@ import TocCapsule from "./components/TocCapsule.svelte";
 import SettingsDialog from "./components/SettingsDialog.svelte";
 import UnsavedChangesDialog from "./components/UnsavedChangesDialog.svelte";
 import GrantAccessDialog from "./components/GrantAccessDialog.svelte";
+import WechatImportDialog from "./components/WechatImportDialog.svelte";
 import Banner from "./components/Banner.svelte";
 import DiffView from "./components/DiffView.svelte";
 import ReviewPanel from "./components/ReviewPanel.svelte";
@@ -339,6 +340,7 @@ let treeFocusKey = $state(0);
 let annotationToast = $state(""); let annotationToastTimer: ReturnType<typeof setTimeout> | null = null;
 function showAnnotationToast(message: string) { annotationToast = message; if (annotationToastTimer) clearTimeout(annotationToastTimer); annotationToastTimer = setTimeout(() => { annotationToast = ""; }, 2500); }
 let showExportMenu = $state(false);
+let showWechatImport = $state(false);
 let exportBusy = $state(false);
 let pandocInfo = $state<PandocInfo | null>(null);
 let pdfEnginePath = $state<string | null>(null);
@@ -551,6 +553,7 @@ function onFloatPanelAction(id: string) {
   else if (id === "open-file") void fileManager.openFile();
   else if (id === "open-folder") void onPickFolder();
   else if (id === "export") toggleExportMenu();
+  else if (id === "wechat-import") showWechatImport = true;
   else if (id === "locale-toggle") handleToggleLocale();
   else if (id === "theme-toggle") handleToggleTheme();
 }
@@ -865,6 +868,7 @@ window.addEventListener("resize", recalcSearchPosition, { passive: true });
         onExportPdf={exportPdf}
         onPrint={doPrint}
         onOpenSettings={() => (showSettings.value = true)}
+        onWechatImport={() => (showWechatImport = true)}
         onToggleBookmark={handleToggleBookmark}
         onToggleTheme={handleToggleTheme}
         onToggleLocale={handleToggleLocale}
@@ -962,6 +966,7 @@ window.addEventListener("resize", recalcSearchPosition, { passive: true });
       <TocCapsule {headings} activeId={sectionMarkers.activeId.value} onJump={(id) => sectionMarkers.jumpTo(id)} />
     {/if}
     <SettingsDialog visible={showSettings.value} floatLayoutEnabled={enableFloatLayout} onClose={() => (showSettings.value = false)} onToggleFloatLayout={toggleFloatLayout} />
+    <WechatImportDialog visible={showWechatImport} onClose={() => (showWechatImport = false)} />
     <UnsavedChangesDialog visible={showUnsavedDialog.value} title={unsavedDialogMode.value === 'external' ? t('editor.externalChangedTitle') : t('editor.unsavedTitle')}
                           message={unsavedDialogMode.value === 'external' ? t('editor.externalChangedMessage') : t('editor.unsavedMessage')}
                           fileName={dialogTab.value?.path ? basename(dialogTab.value.path) : ''}

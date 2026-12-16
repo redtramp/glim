@@ -259,15 +259,15 @@ describe("App.svelte 挂载", () => {
       m = mountApp();
       await flushPromises();
 
-      // 打开帮助面板（LeftRail 第 13 个按钮）：搜索框让出面板宽度 40 + 320 + 20 = 380
+      // 打开帮助面板（LeftRail 第 14 个按钮）：搜索框让出面板宽度 40 + 320 + 20 = 380
       // （recalcSearchPosition 由 activeLeftPanel 变化触发，与 searchVisible 无关）
-      clickRailBtn(m.target, 12);
+      clickRailBtn(m.target, 13);
       await advance(20); // rAF 重算
       expect(overlayStyleLeft(m.target)).toBe("380px");
 
       // 关闭面板：此刻面板仍驻留 DOM（250ms 卸载延迟未到），立即重算结果不变——
       // 这正是原缺陷的成因；若无延迟重算，偏移将永久残留
-      clickRailBtn(m.target, 12);
+      clickRailBtn(m.target, 13);
       await advance(20);
       expect(overlayStyleLeft(m.target)).toBe("380px");
 
@@ -303,14 +303,14 @@ describe("App.svelte 挂载", () => {
       await flushPromises();
 
       // 关 A（结算计时 300ms）→ 开 B → 关 B：应重置结算计时
-      clickRailBtn(m.target, 12); // 开 help
+      clickRailBtn(m.target, 13); // 开 help
       await advance(20);
       expect(overlayStyleLeft(m.target)).toBe("380px");
-      clickRailBtn(m.target, 12); // 关 help（A）
+      clickRailBtn(m.target, 13); // 关 help（A）
       await advance(100);
-      clickRailBtn(m.target, 10); // 开 ai（B）
+      clickRailBtn(m.target, 11); // 开 ai（B）
       await advance(100);
-      clickRailBtn(m.target, 10); // 关 ai（B）：重置结算计时
+      clickRailBtn(m.target, 11); // 关 ai（B）：重置结算计时
       await advance(20);
       expect(overlayStyleLeft(m.target)).toBe("380px");
 
@@ -418,8 +418,8 @@ describe("浮层 AI 面板接线", () => {
     const m = mountApp();
     await flushPromises();
 
-    // LeftRail 第 11 个按钮 = ai（LEFT_PANEL_META 顺序：…, edit, ai, …）
-    clickRailBtn(m.target, 10);
+    // LeftRail 第 12 个按钮 = ai（LEFT_PANEL_META 顺序：…, edit, wechat-import, ai, …）
+    clickRailBtn(m.target, 11);
     await flushPromises();
 
     expect(m.target.querySelector(".ai-inline")).toBeTruthy();
@@ -427,6 +427,21 @@ describe("浮层 AI 面板接线", () => {
     // 无选区时选区类动作禁用（选区经 setSelection 带入且为空）
     const summarize = m.target.querySelector<HTMLButtonElement>('[data-action="summarize"]');
     expect(summarize?.disabled).toBe(true);
+    m.unmount();
+  });
+});
+
+describe("微信导入接线", () => {
+  it("点击左栏微信导入按钮打开导入对话框（动作按钮已接入默认浮动布局）", async () => {
+    // 默认 invoke mock 对 wechat_import_check 返回 null：对话框须稳健兜底而非无限重试
+    const m = mountApp();
+    await flushPromises();
+
+    // LeftRail 第 11 个按钮 = wechat-import（顺序：…, edit, wechat-import, ai, …）
+    clickRailBtn(m.target, 10);
+    await flushPromises();
+
+    expect(m.target.querySelector("#wechat-import-dialog")).toBeTruthy();
     m.unmount();
   });
 });

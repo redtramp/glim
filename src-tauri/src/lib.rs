@@ -17,6 +17,9 @@ use serde::Serialize;
 mod pdf_export;
 mod pdf_utils;
 
+/// 微信链接导入（pub 仅为 examples/wechat_probe 真机探针可用）
+pub mod wechat;
+
 use pdf_utils::{current_millis, strip_windows_extended_prefix};
 
 #[cfg(target_os = "windows")]
@@ -596,6 +599,7 @@ pub fn run() {
         .setup(|app| {
             use tauri::Manager;
             app.manage(WatcherState::default());
+            app.manage(wechat::WechatState::default());
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.set_theme(None);
                 apply_windows_frame_theme(&window, false);
@@ -624,7 +628,11 @@ pub fn run() {
             check_pandoc,
             export_with_pandoc,
             pdf_utils::check_pdf_engine,
-            pdf_export::export_pdf_via_edge
+            pdf_export::export_pdf_via_edge,
+            wechat::wechat_import_check,
+            wechat::wechat_import_scan_links,
+            wechat::wechat_import_run,
+            wechat::wechat_import_cancel
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

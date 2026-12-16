@@ -32,6 +32,7 @@
     onCreateNewFile?: () => void;
     onPickFile?: () => void;
     onPickFolder?: () => void;
+    onWechatImport?: () => void;
     onRefreshTree?: () => void;
     onCloseFolder?: () => void;
     onSave?: () => void;
@@ -68,6 +69,7 @@
     onCreateNewFile,
     onPickFile,
     onPickFolder,
+    onWechatImport,
     onRefreshTree,
     onCloseFolder,
     onSave,
@@ -100,6 +102,7 @@
   <button class={btnClass} onclick={onCreateNewFile} title={t("toolbar.new") + shortcutSuffix("new-file")}>{t("toolbar.new")}</button>
   <button class={btnClass} onclick={onPickFile} title={t("app.file") + shortcutSuffix("open-file")}>{t("app.file")}</button>
   <button class={btnClass} onclick={onPickFolder} title={t("app.folder")}>{t("app.folder")}</button>
+  <button class={btnClass} onclick={onWechatImport} title={t("wechatImport.title")}>{t("wechatImport.button")}</button>
   {#if rootDir}
     <button class={btnClass} onclick={onRefreshTree} disabled={treeLoading} title={t("app.refresh")}>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 102.13-9.36L1 10" /></svg>

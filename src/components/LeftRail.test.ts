@@ -49,9 +49,9 @@ function renderLeftRail(props: {
 describe("LeftRail", () => {
   afterEach(() => cleanup());
 
-  it("渲染 15 个图标按钮", () => {
+  it("渲染 16 个图标按钮", () => {
     const { container } = renderLeftRail({ activePanel: null });
-    expect(container.querySelectorAll(".left-rail-btn")).toHaveLength(15);
+    expect(container.querySelectorAll(".left-rail-btn")).toHaveLength(16);
   });
 
   it("渲染 3 条分隔线", () => {
@@ -64,8 +64,8 @@ describe("LeftRail", () => {
     const children = Array.from(
       container.querySelector(".left-rail-inner")!.children
     );
-    expect(children).toHaveLength(18);
-    const sepIndexes = new Set([2, 6, 12]);
+    expect(children).toHaveLength(19);
+    const sepIndexes = new Set([2, 6, 13]);
     children.forEach((node, idx) => {
       if (sepIndexes.has(idx)) {
         expect(node.classList.contains("left-rail-sep")).toBe(true);
@@ -99,7 +99,7 @@ describe("LeftRail", () => {
     const expectedIds = [
       "filetree", "history", "search", "annotations", "bookmark",
       "new-file", "open-file", "open-folder", "export", "edit",
-      "ai", "settings", "help", "locale-toggle", "theme-toggle",
+      "wechat-import", "ai", "settings", "help", "locale-toggle", "theme-toggle",
     ];
     for (let i = 0; i < buttons.length; i++) {
       await fireEvent.click(buttons[i]);
@@ -119,9 +119,9 @@ describe("LeftRail", () => {
   it("active 按钮 aria-pressed=true，其余 false", () => {
     const { container } = renderLeftRail({ activePanel: "ai" });
     const buttons = container.querySelectorAll(".left-rail-btn");
-    expect(buttons[10].getAttribute("aria-pressed")).toBe("true");
+    expect(buttons[11].getAttribute("aria-pressed")).toBe("true");
     buttons.forEach((btn, idx) => {
-      if (idx !== 10) expect(btn.getAttribute("aria-pressed")).toBe("false");
+      if (idx !== 11) expect(btn.getAttribute("aria-pressed")).toBe("false");
     });
   });
 
@@ -131,8 +131,8 @@ describe("LeftRail", () => {
     expect(buttons[0].getAttribute("title")).toBe("文件树");
     expect(buttons[4].getAttribute("title")).toBe("书签");
     expect(buttons[5].getAttribute("title")).toBe("float.newFile");
-    expect(buttons[10].getAttribute("title")).toBe("AI 助手");
-    expect(buttons[14].getAttribute("title")).toBe("切换主题");
+    expect(buttons[11].getAttribute("title")).toBe("AI 助手");
+    expect(buttons[15].getAttribute("title")).toBe("切换主题");
   });
 
   it("导航栏含 aria-label", () => {
