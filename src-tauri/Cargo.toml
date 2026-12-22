@@ -4,7 +4,6 @@ version = "0.10.0"
 description = "A lightweight, fast, WYSIWYG Markdown desktop reader"
 authors = ["Neilooo"]
 license = "MIT"
-homepage = "https://github.com/redtramp/glim"
 repository = "https://github.com/redtramp/glim"
 edition = "2021"
 

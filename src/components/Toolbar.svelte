@@ -105,31 +105,31 @@
   <button class={btnClass} onclick={onWechatImport} title={t("wechatImport.title")}>{t("wechatImport.button")}</button>
   {#if rootDir}
     <button class={btnClass} onclick={onRefreshTree} disabled={treeLoading} title={t("app.refresh")}>
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 102.13-9.36L1 10" /></svg>
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 102.13-9.36L1 10" /></svg>
     </button>
     <button class={btnClass} onclick={onCloseFolder} title={t("app.closeFolder")}>
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
     </button>
   {/if}
-  <div class="filename flex-1 px-2 py-1 mx-2 text-xs text-center bg-bg-btn rounded text-[var(--shell-filename-color)] truncate" title={currentFile}>{displayFileName}</div>
+  <div class="filename min-w-0 flex-1 px-2 py-1 mx-2 text-xs text-center bg-bg-btn rounded text-[var(--shell-filename-color)] truncate" title={currentFile}>{displayFileName}</div>
   <div class="toolbar-right flex shrink-0 flex-row items-center justify-end gap-[2px]">
     <button
       class={btnClass}
       onclick={onSave}
       disabled={!hasActiveFile || !isDirty || saving}
-      title={t("editor.save") + shortcutSuffix("save")}>{t("editor.save")}<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class={svgInlineGap}><path d="M3 2h8l4 4v9H3V2z" /><path d="M11 2v4h4" /><path d="M5 8h6v5H5z" /></svg></button
+      title={t("editor.save") + shortcutSuffix("save")}>{t("editor.save")}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class={svgInlineGap}><path d="M3 2h8l4 4v9H3V2z" /><path d="M11 2v4h4" /><path d="M5 8h6v5H5z" /></svg></button
     >
     <button
       class={btnClass}
       onclick={onSaveAs}
       disabled={!hasActiveFile || saving}
-      title={t("editor.saveAs") + shortcutSuffix("save-as")}>{t("editor.saveAs")}<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class={svgInlineGap}><path d="M3 2h6l4 4v8H3V2z" /><path d="M9 2v4h4" /><path d="M6 10h6M6 12h6" /></svg></button
+      title={t("editor.saveAs") + shortcutSuffix("save-as")}>{t("editor.saveAs")}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class={svgInlineGap}><path d="M3 2h6l4 4v8H3V2z" /><path d="M9 2v4h4" /><path d="M6 10h6M6 12h6" /></svg></button
     >
     <button
       class={btnClass}
       onclick={onFind}
       title={t("toolbar.find") + shortcutSuffix("find")}
-      disabled={!hasActiveFile}>{t("toolbar.find")}<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" class={svgInlineGap}><circle cx="6.5" cy="6.5" r="4.5" /><path d="M10 10l4.5 4.5" /></svg></button
+      disabled={!hasActiveFile}>{t("toolbar.find")}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" class={svgInlineGap}><circle cx="6.5" cy="6.5" r="4.5" /><path d="M10 10l4.5 4.5" /></svg></button
     >
     <div class="export-wrap relative flex-none">
       <button
@@ -139,29 +139,29 @@
         aria-expanded={showExportMenu ? "true" : "false"}
         aria-haspopup="menu"
         aria-controls={showExportMenu ? "export-menu" : undefined}
-        title={exportBusy ? t("export.exportBusy") : t("export.exportShortcut")}>{t("toolbar.export") + " "}{#if exportBusy}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class={svgInline}><line x1="12" y1="2" x2="12" y2="6" /><line x1="12" y1="18" x2="12" y2="22" /><line x1="4.93" y1="4.93" x2="7.76" y2="7.76" /><line x1="16.24" y1="16.24" x2="19.07" y2="19.07" /><line x1="2" y1="12" x2="6" y2="12" /><line x1="18" y1="12" x2="22" y2="12" /><line x1="4.93" y1="19.07" x2="7.76" y2="16.24" /><line x1="16.24" y1="5.64" x2="19.78" y2="4.22" /></svg>{:else}<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class={svgInline}><path d="M8 2v9M4 6l4-4 4 4" /><path d="M2 12v1a2 2 0 002 2h8a2 2 0 002-2v-1" /></svg>{/if}</button
+        title={exportBusy ? t("export.exportBusy") : t("export.exportShortcut")}>{t("toolbar.export") + " "}{#if exportBusy}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class={svgInline}><line x1="12" y1="2" x2="12" y2="6" /><line x1="12" y1="18" x2="12" y2="22" /><line x1="4.93" y1="4.93" x2="7.76" y2="7.76" /><line x1="16.24" y1="16.24" x2="19.07" y2="19.07" /><line x1="2" y1="12" x2="6" y2="12" /><line x1="18" y1="12" x2="22" y2="12" /><line x1="4.93" y1="19.07" x2="7.76" y2="16.24" /><line x1="16.24" y1="5.64" x2="19.78" y2="4.22" /></svg>{:else}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class={svgInline}><path d="M8 2v9M4 6l4-4 4 4" /><path d="M2 12v1a2 2 0 002 2h8a2 2 0 002-2v-1" /></svg>{/if}</button
       >
     </div>
     <button
       class={btnClass}
       onclick={onOpenSettings}
-      title={t("toolbar.settings") + shortcutSuffix("settings")}>{t("toolbar.settingsBtn")}<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" class={svgInlineGap}><circle cx="8" cy="8" r="2.5" /><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.05 3.05l1.41 1.41M11.54 11.54l1.41 1.41M3.05 12.95l1.41-1.41M11.54 4.46l1.41-1.41" /></svg></button
+      title={t("toolbar.settings") + shortcutSuffix("settings")}>{t("toolbar.settingsBtn")}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" class={svgInlineGap}><circle cx="8" cy="8" r="2.5" /><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.05 3.05l1.41 1.41M11.54 11.54l1.41 1.41M3.05 12.95l1.41-1.41M11.54 4.46l1.41-1.41" /></svg></button
     >
     <button
       class="{btnClass} icon"
       class:active={hasBookmarkAtCurrentPos}
       disabled={!hasActiveFile}
       title={t("float.toggleBookmark") + shortcutSuffix("toggle-bookmark")}
-      onclick={onToggleBookmark}>{#if hasBookmarkAtCurrentPos}<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class={svgInline}><polygon points="19 21 12 17 5 21 5 3 19 3 19 21" /></svg>{:else}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class={svgInline}><polygon points="19 21 12 17 5 21 5 3 19 3 19 21" /></svg>{/if}</button
+      onclick={onToggleBookmark}>{#if hasBookmarkAtCurrentPos}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class={svgInline}><polygon points="19 21 12 17 5 21 5 3 19 3 19 21" /></svg>{:else}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class={svgInline}><polygon points="19 21 12 17 5 21 5 3 19 3 19 21" /></svg>{/if}</button
     >
-    <button class="{btnClass} icon" onclick={onToggleTheme} title={t("app.toggleTheme")}>{#if theme === "light"}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" /></svg>{:else}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5" /><line x1="12" y1="1" x2="12" y2="3" /><line x1="12" y1="21" x2="12" y2="23" /><line x1="4.22" y1="4.22" x2="5.64" y2="5.64" /><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" /><line x1="1" y1="12" x2="3" y2="12" /><line x1="21" y1="12" x2="23" y2="12" /><line x1="4.22" y1="19.78" x2="5.64" y2="18.36" /><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" /></svg>{/if}</button
+    <button class="{btnClass} icon" onclick={onToggleTheme} title={t("app.toggleTheme")}>{#if theme === "light"}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" /></svg>{:else}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5" /><line x1="12" y1="1" x2="12" y2="3" /><line x1="12" y1="21" x2="12" y2="23" /><line x1="4.22" y1="4.22" x2="5.64" y2="5.64" /><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" /><line x1="1" y1="12" x2="3" y2="12" /><line x1="21" y1="12" x2="23" y2="12" /><line x1="4.22" y1="19.78" x2="5.64" y2="18.36" /><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" /></svg>{/if}</button
     >
     <button class="{btnClass} lang" onclick={onToggleLocale} title={t("app.switchLanguage")}>{locale === "zh-CN" ? "EN" : "中"}</button>
     <button
       class="{btnClass} float-toggle"
       class:active={floatLayoutEnabled}
       title={t("float.floatLayout")}
-      onclick={onToggleFloatLayout}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class={svgInline}><rect x="2" y="2" width="20" height="20" rx="2" /><line x1="2" y1="8" x2="22" y2="8" /><line x1="8" y1="2" x2="8" y2="22" /></svg></button
+      onclick={onToggleFloatLayout}><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class={svgInline}><rect x="2" y="2" width="20" height="20" rx="2" /><line x1="2" y1="8" x2="22" y2="8" /><line x1="8" y1="2" x2="8" y2="22" /></svg></button
     >
   </div>
 </header>

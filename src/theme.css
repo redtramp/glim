@@ -32,6 +32,12 @@
     "Helvetica Neue", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei",
     sans-serif;
 
+  /* 动效曲线（Emil Kowalski 设计工程规范：入场/反馈强 ease-out，
+     屏内位移 ease-in-out，抽屉用 iOS 曲线；UI 动效统一 300ms 内） */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
   --critic-del-color: #dc2626;
   --critic-del-bg: rgba(220, 38, 38, 0.08);
   --critic-ins-color: #059669;
@@ -62,6 +68,9 @@
   --blockquote-fg: #52525b;
   --table-border: #e4e4e7;
   --table-stripe: #fafafa;
+  --table-header-bg: var(--bg-toolbar);
+  --table-cell-min-width: 5em;
+  --table-cell-max-width: 36em;
   --scrollbar-track: #fafafa;
   --scrollbar-thumb: #d4d4d8;
   --scrollbar-thumb-hover: #059669;

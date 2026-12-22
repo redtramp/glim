@@ -292,7 +292,7 @@ const ITEM_ACTIVE =
         class="tc-panel-title flex-none flex items-center gap-1.5 px-3 py-2 text-xs uppercase tracking-[0.6px] text-fg-muted border-b border-border"
       >
         {t("toc.title")}
-        <span class="tc-panel-count px-1.5 rounded-lg bg-bg-btn-hover text-[10px] tracking-normal">
+        <span class="tc-panel-count px-1.5 rounded-lg bg-bg-btn-hover text-[10px] tracking-normal tabular-nums">
           {headings.length}
         </span>
       </div>

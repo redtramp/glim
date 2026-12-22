@@ -111,14 +111,14 @@ const bottomBase =
 
 const leftEntering =
   "entering opacity-100 [transform:translateX(0)] " +
-  "transition-[transform_150ms_cubic-bezier(0.16,1,0.3,1),opacity_120ms_ease]";
+  "[transition:transform_180ms_var(--ease-out),opacity_150ms_ease]";
 const leftLeaving =
   "leaving opacity-0 [transform:translateX(-100%)] " +
-  "transition-[transform_200ms_ease-in,opacity_150ms_ease]";
+  "[transition:transform_150ms_var(--ease-out),opacity_120ms_ease]";
 const bottomEntering =
-  "entering opacity-100 [transform:translateY(0)] transition-[transform_200ms_ease-out]";
+  "entering opacity-100 [transform:translateY(0)] [transition:transform_220ms_var(--ease-drawer)]";
 const bottomLeaving =
-  "leaving opacity-0 [transform:translateY(100%)] transition-[transform_250ms_ease-in]";
+  "leaving opacity-0 [transform:translateY(100%)] [transition:transform_180ms_var(--ease-out)]";
 
 const panelClass = $derived(
   [

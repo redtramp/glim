@@ -195,7 +195,7 @@ const icActive = icBase + " active bg-active text-link";
       {:else if query.trim() && results.length === 0}
         <span>{t("search.noMatches")}</span>
       {:else if results.length > 0}
-        <span>
+        <span class="tabular-nums">
           {results.length} {t("search.matches")} · {grouped.length} {t("search.files")}
         </span>
       {:else}

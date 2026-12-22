@@ -42,6 +42,7 @@
     livePreviewBlocks,
     livePreviewBlocksAtomic,
   } from "../composables/livePreviewBlocks";
+  import { resolveTableWheel } from "../composables/editorWheel";
 
   interface Props {
     modelValue: string;
@@ -442,8 +443,13 @@
     // scrollTop。CM6 视口本会随 scroller 的 scroll 事件更新——此前视口冻结的
     // 真因是跨行 block widget 撑坏 heightMap（见 livePreviewBlocks），已修复。
     // 不要再叠加 scrollIntoView/selection 强推视口：那会与用户滚动互相拖拽锁死。
+    const table = resolveTableWheel(e, host);
+    if (!table.vertical) return;
     scroller.scrollTop = Math.min(Math.max(0, scroller.scrollTop + e.deltaY * unit), maxTop);
-    scroller.scrollLeft = Math.min(Math.max(0, scroller.scrollLeft + e.deltaX * unit), maxLeft);
+    // 表格已消费横向增量时，不再叠加到 scroller，避免整页横向抖动
+    if (!table.horizontal) {
+      scroller.scrollLeft = Math.min(Math.max(0, scroller.scrollLeft + e.deltaX * unit), maxLeft);
+    }
   }
 
   onMount(() => {
@@ -508,6 +514,6 @@
 <div class="markdown-editor-shell relative h-full min-h-0 w-full">
   <div class="markdown-editor h-full min-h-0" bind:this={host}></div>
   {#if searchCounter.visible}
-    <div class="editor-find-counter pointer-events-none absolute top-[58px] right-4 z-[8] min-w-[44px] rounded-[6px] border border-border bg-toolbar px-2 py-1 text-center text-[12px] text-fg-muted shadow-[0_4px_12px_rgba(0,0,0,0.12)]">{searchCounter.current}/{searchCounter.total}</div>
+    <div class="editor-find-counter pointer-events-none absolute top-[58px] right-4 z-[8] min-w-[44px] rounded-[6px] border border-border bg-toolbar px-2 py-1 text-center text-[12px] tabular-nums text-fg-muted shadow-[0_4px_12px_rgba(0,0,0,0.12)]">{searchCounter.current}/{searchCounter.total}</div>
   {/if}
 </div>

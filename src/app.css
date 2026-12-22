@@ -192,6 +192,29 @@ textarea,
   transition: color 0.15s ease, background-color 0.15s ease,
     border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
 }
+/* 按压反馈：所有可点击控件即时响应（Emil Kowalski: scale(0.97) + 160ms ease-out） */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  transition: transform 160ms var(--ease-out), color 0.15s ease,
+    background-color 0.15s ease, border-color 0.15s ease,
+    box-shadow 0.15s ease, opacity 0.15s ease;
+}
+button:active:not(:disabled),
+[role="button"]:active:not([aria-disabled="true"]) {
+  transform: scale(0.97);
+}
+
+/* 弹出菜单/浮层入场：从触发点微缩放淡入，绝不由 scale(0) 凭空出现 */
+@keyframes menuPop {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 
 
 /* 导出成功提示浮出（.toast 的 animate-[toastSlideUp_...] 引用；transform 与居中
@@ -226,22 +249,41 @@ textarea,
   overflow-x: auto;
   text-align: center;
 }
+/* 表格按内容自然宽度排布，列宽不足时只滚动表格容器，不挤压单元格成竖排 */
 .cm-lpb-table {
   margin: 0.75em 0;
+  padding-bottom: 4px;
   overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+.cm-lpb-table::-webkit-scrollbar {
+  height: 12px;
+}
+.cm-lpb-table::-webkit-scrollbar-thumb {
+  min-width: 48px;
 }
 .cm-lpb-table table {
   border-collapse: collapse;
-  width: 100%;
+  width: max-content;
+  min-width: 100%;
+  table-layout: auto;
 }
 .cm-lpb-table th,
 .cm-lpb-table td {
-  border: 1px solid var(--border);
-  padding: 6px 12px;
+  border: 1px solid var(--table-border);
+  padding: 7px 12px;
+  min-width: var(--table-cell-min-width);
+  max-width: var(--table-cell-max-width);
+  vertical-align: top;
+  line-height: 1.5;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 .cm-lpb-table th {
-  background: var(--bg-toolbar);
+  background: var(--table-header-bg);
   font-weight: 600;
+  white-space: nowrap;
 }
 .cm-lpb-mermaid {
   margin: 0.75em 0;
@@ -396,6 +438,9 @@ textarea,
   white-space: pre;
   word-wrap: normal;
   box-sizing: border-box;
+  /* 允许内容列收缩到版心宽度，宽表格由自身 .cm-lpb-table 横向滚动，
+     而不是把 .cm-content 撑开导致整页出现横向滚动条 */
+  min-width: 0;
   min-height: 100%;
   outline: none;
 }

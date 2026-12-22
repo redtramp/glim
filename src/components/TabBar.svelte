@@ -104,7 +104,7 @@ const rootClass = $derived(
       ? "floating fixed inset-x-0 top-0 z-[60] h-8 border-b-[0.5px] border-black/[0.06] bg-white/[0.72] shadow-[0_2px_12px_rgba(0,0,0,0.06)] backdrop-blur-[16px] backdrop-saturate-[120%] pointer-events-auto transition-transform duration-150 ease-out dark:border-white/[0.06] dark:bg-[rgba(24,24,24,0.78)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.2)] dark:backdrop-saturate-[1.1] " +
         (visible
           ? "visible translate-y-0"
-          : "hidden -translate-y-full duration-200 ease-in pointer-events-none")
+          : "hidden -translate-y-full duration-150 ease-out pointer-events-none")
       : "border-b border-[var(--shell-toolbar-border)] bg-[var(--shell-sidebar-bg)]",
   ]
     .filter(Boolean)
@@ -217,7 +217,7 @@ function menuClass(disabled: boolean): string {
 
   {#if menuState.visible}
     <div
-      class="context-menu absolute z-[100] min-w-[180px] rounded-md border border-[var(--border)] bg-[var(--bg-toolbar)] px-0 py-1 text-xs shadow-[0_4px_12px_rgba(0,0,0,0.12)]"
+      class="context-menu absolute z-[100] min-w-[180px] origin-top-left rounded-md border border-[var(--border)] bg-[var(--bg-toolbar)] px-0 py-1 text-xs shadow-[0_8px_24px_rgba(0,0,0,0.12)] animate-[menuPop_180ms_var(--ease-out)]"
       style="left: {menuState.x}px; top: {menuState.y}px"
       role="presentation"
       onclick={(e) => {

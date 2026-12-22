@@ -74,7 +74,7 @@ function itemState(active: boolean): string {
     >
     {#if totalCount > 0}
       <span
-        class="bm-count inline-flex h-4 min-w-4 items-center justify-center rounded-lg bg-[var(--float-marker-bookmark)] px-1 text-[10px] font-semibold text-white"
+        class="bm-count inline-flex h-4 min-w-4 items-center justify-center rounded-lg bg-[var(--float-marker-bookmark)] px-1 text-[10px] font-semibold tabular-nums text-white"
         >{totalCount}</span
       >
       <button

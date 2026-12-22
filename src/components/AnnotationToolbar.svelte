@@ -137,7 +137,7 @@ const ROOT =
   "bg-[rgba(255,255,255,0.82)] backdrop-blur-[18px] backdrop-saturate-[1.3] " +
   "border border-[rgba(0,0,0,0.08)] rounded-[14px] " +
   "shadow-[0_12px_32px_rgba(30,40,30,0.12),0_2px_8px_rgba(30,40,30,0.06)] " +
-  "text-[13px] animate-[atPop_0.16s_cubic-bezier(0.16,1,0.3,1)] " +
+  "text-[13px] animate-[atPop_0.16s_var(--ease-out)] " +
   "[--at-ai-color:#6d28d9] " +
   "dark:bg-[rgba(30,34,30,0.78)] dark:border-[rgba(255,255,255,0.08)] " +
   "dark:shadow-[0_12px_32px_rgba(0,0,0,0.5),0_2px_8px_rgba(0,0,0,0.3)] " +

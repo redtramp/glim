@@ -115,7 +115,7 @@
   <div
     id="export-menu"
     bind:this={menuEl}
-    class="fixed right-3 top-11 z-[70] min-w-60 rounded-md border border-border bg-bg-toolbar py-1 text-[12px] shadow-[0_4px_12px_rgba(0,0,0,0.12)]"
+    class="fixed right-3 top-11 z-[70] min-w-60 max-w-[calc(100vw-24px)] origin-top-right rounded-md border border-border bg-bg-toolbar py-1 text-[12px] shadow-[0_8px_24px_rgba(0,0,0,0.12)] animate-[menuPop_180ms_var(--ease-out)]"
     role="menu"
     tabindex="-1"
     aria-label={t("export.export")}

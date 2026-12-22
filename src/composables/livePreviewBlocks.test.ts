@@ -189,6 +189,13 @@ describe("livePreviewBlocks / widget DOM", () => {
     expect(w1.toDOM().querySelector("table")).not.toBeNull();
   });
 
+  it("TableWidget 只设最小高度，不在表格容器内制造固定高度与纵向滚动", () => {
+    const dom = new TableWidget("| a | b |\n| --- | --- |\n| 1 | 2 |", "<table></table>").toDOM();
+    expect(dom.style.minHeight).toBeTruthy();
+    expect(dom.style.height).toBe("");
+    expect(dom.style.overflow).toBe("");
+  });
+
   it("MermaidWidget 占位为源码，缓存命中时直接输出 SVG", () => {
     const w0 = new MermaidWidget("graph TD\nA-->B", "");
     expect(w0.toDOM().textContent).toContain("graph TD");

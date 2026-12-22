@@ -1,10 +1,26 @@
-import { defineConfig } from "vite";
+import { defineConfig, searchForWorkspaceRoot } from "vite";
+import { execFileSync } from "node:child_process";
+import { dirname } from "node:path";
 // v6.2.4 仅提供具名导出 svelte(),无 default 导出
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import tailwindcss from "@tailwindcss/vite";
 import { configDefaults } from "vitest/config";
 
 const host = process.env.TAURI_DEV_HOST;
+
+/** pnpm 全局虚拟存储下项目 node_modules 均为指向 store 的符号链接，
+ *  Vite 的 fs.allow 默认只放行工作区，需补充 store 根目录避免 ?raw 导入被拒。 */
+function pnpmStoreRoot(): string[] {
+  try {
+    const storePath = execFileSync("pnpm", ["store", "path"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    return storePath ? [dirname(storePath)] : [];
+  } catch {
+    return [];
+  }
+}
 
 export default defineConfig(async () => ({
   // svelte({ hot: false }):vitest(jsdom)下 HMR 依赖 window,必须关闭
@@ -14,6 +30,9 @@ export default defineConfig(async () => ({
   resolve: process.env.VITEST ? { conditions: ["browser"] } : undefined,
   clearScreen: false,
   server: {
+    fs: {
+      allow: [searchForWorkspaceRoot(process.cwd()), ...pnpmStoreRoot()],
+    },
     port: 1420,
     strictPort: true,
     host: host || false,

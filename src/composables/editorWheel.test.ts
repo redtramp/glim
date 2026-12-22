@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   WHEEL_TAKEOVER_THRESHOLD,
   createWheelFallback,
+  resolveTableWheel,
   scrollByWheel,
   wheelAtBoundary,
   wheelUnit,
@@ -136,5 +137,71 @@ describe("createWheelFallback", () => {
     expect(fb.takeover).toBe(true);
     fb.reset();
     expect(fb.takeover).toBe(false);
+  });
+});
+
+describe("resolveTableWheel", () => {
+  function setupTable(scrollWidth = 800, clientWidth = 400) {
+    const host = document.createElement("div");
+    const wrap = document.createElement("div");
+    wrap.className = "cm-lpb-table";
+    const cell = document.createElement("td");
+    wrap.appendChild(cell);
+    host.appendChild(wrap);
+    Object.defineProperty(wrap, "scrollWidth", { value: scrollWidth });
+    Object.defineProperty(wrap, "clientWidth", { value: clientWidth });
+    return { host, wrap, cell };
+  }
+
+  it("普通纵向滚轮在有横向溢出的表格上转为横向滚动", () => {
+    const { host, wrap, cell } = setupTable();
+    expect(resolveTableWheel({ deltaX: 0, deltaY: 120, deltaMode: 0, target: cell }, host)).toEqual({
+      horizontal: true,
+      vertical: false,
+    });
+    expect(wrap.scrollLeft).toBe(120);
+  });
+
+  it("到达横向边界后交还文档纵向滚动", () => {
+    const { host, wrap, cell } = setupTable();
+    wrap.scrollLeft = 400;
+    expect(resolveTableWheel({ deltaX: 0, deltaY: 120, deltaMode: 0, target: cell }, host)).toEqual({
+      horizontal: false,
+      vertical: true,
+    });
+    expect(wrap.scrollLeft).toBe(400);
+  });
+
+  it("Shift+滚轮仅横向滚动表格,不带动文档", () => {
+    const { host, wrap, cell } = setupTable();
+    expect(
+      resolveTableWheel(
+        { deltaX: 0, deltaY: 80, deltaMode: 0, shiftKey: true, target: cell },
+        host
+      )
+    ).toEqual({ horizontal: true, vertical: false });
+    expect(wrap.scrollLeft).toBe(80);
+  });
+
+  it("触控板斜向滚动同时驱动表格横向与文档纵向", () => {
+    const { host, wrap, cell } = setupTable();
+    expect(
+      resolveTableWheel({ deltaX: 40, deltaY: 60, deltaMode: 0, target: cell }, host)
+    ).toEqual({ horizontal: true, vertical: true });
+    expect(wrap.scrollLeft).toBe(40);
+  });
+
+  it("表格无横向溢出或非表格区域不拦截", () => {
+    const { host, cell } = setupTable(400, 400);
+    expect(resolveTableWheel({ deltaX: 0, deltaY: 100, deltaMode: 0, target: cell }, host)).toEqual({
+      horizontal: false,
+      vertical: true,
+    });
+    const outside = document.createElement("div");
+    host.appendChild(outside);
+    const wide = setupTable(800, 400);
+    expect(
+      resolveTableWheel({ deltaX: 0, deltaY: 100, deltaMode: 0, target: outside }, wide.host)
+    ).toEqual({ horizontal: false, vertical: true });
   });
 });

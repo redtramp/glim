@@ -478,7 +478,7 @@
 
       <!-- ════ 阅读设置 ════ -->
       {#if activeTab === "reading"}
-        <div class="settings-tab-panel animate-[panelIn_0.16s_ease]">
+        <div class="settings-tab-panel animate-[panelIn_0.16s_var(--ease-out)]">
           <div class="settings-grid grid grid-cols-2 gap-x-6 max-[680px]:grid-cols-1">
             <div class={ROW}>
               <label class="text-fg-muted" for={fontSizeId}>{t("settings.fontSize")}</label>
@@ -615,7 +615,7 @@
 
       <!-- ════ 其他设置 ════ -->
       {#if activeTab === "other"}
-        <div class="settings-tab-panel animate-[panelIn_0.16s_ease]">
+        <div class="settings-tab-panel animate-[panelIn_0.16s_var(--ease-out)]">
           <div class={ASSOC}>
             <div>
               <div class="association-title text-[13px] font-semibold">
@@ -710,7 +710,7 @@
 
       <!-- ════ AI 设置 ════ -->
       {#if activeTab === "ai"}
-        <div class="settings-tab-panel animate-[panelIn_0.16s_ease]">
+        <div class="settings-tab-panel animate-[panelIn_0.16s_var(--ease-out)]">
           <div class={ASSOC_COLUMN}>
             <div>
               <div class="association-title text-[13px] font-semibold">

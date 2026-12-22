@@ -142,9 +142,9 @@ export class TableWidget extends WidgetType {
   toDOM(): HTMLElement {
     const wrap = document.createElement("div");
     wrap.className = LPB_CLASS.table;
-    // 外层高度恒定（仅由源码行数估计），渲染结果在内部，高度不随异步变化
-    wrap.style.height = this.estimatedHeight + "px";
-    wrap.style.overflow = "auto";
+    // 仅设最小高度（按源码行数估计）：异步渲染完成后由 CM6 重新测量，
+    // 内容更高时自然撑开，避免在表格内部出现纵向滚动条。
+    wrap.style.minHeight = this.estimatedHeight + "px";
     if (this.rendered) {
       // html 来自本地 markdown-it 渲染（非外部可注入通道），与旧阅读模式一致
       wrap.innerHTML = this.rendered;

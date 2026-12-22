@@ -23,21 +23,30 @@
   });
 
   // 原 computed(timeText) → $derived（相对当前时刻的中文时间描述）
+  // 超过 7 天改用绝对日期，避免「340 天前」这类无意义读数（break-ui 规范）
+  const RECENT_DAYS = 7;
   const timeText = $derived.by(() => {
     if (!tab || !tab.staleSince) return "";
     const diff = Date.now() - tab.staleSince;
     const seconds = Math.floor(diff / 1000);
+    if (seconds < 5) return "刚刚";
     if (seconds < 60) return `${seconds}秒前`;
     const minutes = Math.floor(seconds / 60);
     if (minutes < 60) return `${minutes}分钟前`;
-    return Math.floor(minutes / 60) + "小时前";
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24 * RECENT_DAYS) return `${hours}小时前`;
+    return new Intl.DateTimeFormat(undefined, {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    }).format(tab.staleSince);
   });
 </script>
 
 {#if visible && tab}
   <!-- class 保留 .banner 系列（测试选择器 + 语义锚点）；样式全部转工具类 -->
   <div
-    class="banner fixed left-0 right-0 top-10 z-[100] flex items-center gap-3 bg-[var(--banner-bg,#fef3c7)] px-4 py-2.5 shadow-[0_2px_8px_rgba(0,0,0,0.08)] transition-[background-color,border-color] duration-200 animate-[bannerSlideDown_0.25s_ease-out] border-b border-[color:var(--banner-border,#f59e0b)]"
+    class="banner fixed left-0 right-0 top-10 z-[100] flex items-center gap-3 bg-[var(--banner-bg,#fef3c7)] px-4 py-2.5 shadow-[0_4px_16px_rgba(0,0,0,0.1)] transition-[background-color,border-color] duration-200 animate-[bannerSlideDown_0.22s_var(--ease-out)] border-b border-[color:var(--banner-border,#f59e0b)]"
     role="alert"
     aria-live="polite"
   >

@@ -31,9 +31,11 @@ pre code { background: transparent; padding: 0; }
 .front-matter td ul { margin: 0; padding-left: 1.3em; }
 .front-matter pre { margin: 0; padding: 8px 10px; }
 .front-matter-error { color: #c00; }
-.table-wrap { overflow-x: auto; margin: 0 0 1em; }
-table { border-collapse: collapse; width: 100%; display: table; }
-th, td { border: 1px solid #d0d7de; padding: 6px 12px; }
+.table-wrap { overflow-x: auto; margin: 0 0 1em; padding-bottom: 4px; }
+table { border-collapse: collapse; display: table; width: max-content; min-width: 100%; table-layout: auto; }
+th, td { border: 1px solid #d0d7de; padding: 7px 12px; min-width: 5em; max-width: 36em;
+  vertical-align: top; line-height: 1.5; word-break: keep-all; overflow-wrap: break-word; }
+th { background: #f6f8fa; font-weight: 600; white-space: nowrap; }
 tr:nth-child(2n) td { background: #f6f8fa; }
 hr { border: 0; border-top: 1px solid #d0d7de; margin: 2em 0; }
 .task-list-item { list-style: none; margin-left: -1.4em; }
